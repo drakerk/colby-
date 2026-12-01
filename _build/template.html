@@ -96,6 +96,11 @@ html,body{overscroll-behavior-y:contain}
 .bdoc .bdl button{font:inherit;font-size:13px;background:none;border:0;padding:0;color:var(--deep);text-decoration:underline;cursor:pointer}
 .bacts .btn{padding:10px 14px;font-size:14px}
 .btn.del{background:none;color:var(--red);border:1px solid currentColor}
+
+.fidbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;width:100%}
+.fidbtn svg{width:20px;height:20px}
+.dealbar .fidbtn{width:auto;margin-top:0}
+.dealbar{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 <title>colby! Tour Book</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -920,8 +925,37 @@ async function unlockDeals(pw){
 }
 const DEAL_ROWS=[["guarantee","Guarantee"],["deposit","Deposit"],["set","Set"],["merch","Merch"],["buyer_provides","Buyer gives"],["artist_provides","We cover"],["radius","Radius"],["contract","Contract"],["status","Status"],["notes","Notes"]];
 const MG_BACK='<a class="back" href="#mgmt">‹ Management</a>';
+// ---- Face ID / Touch ID for Management: a passkey on this phone (WebAuthn PRF) seals the management password.
+// The password is stored only encrypted with a key that the phone releases after Face ID. Nothing leaves the phone.
+const FID_KEY="cb-mgmt-fid", FID_SALT=new TextEncoder().encode("colby-tour-book-mgmt-v1");
+const fidRand=n=>crypto.getRandomValues(new Uint8Array(n));
+const fidB64=u=>btoa(String.fromCharCode(...new Uint8Array(u))), fidUn=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+function fidSaved(){ try{ return JSON.parse(localStorage.getItem(FID_KEY)||"null"); }catch(e){ return null; } }
+let FID_OK=false;
+(async()=>{ try{ FID_OK=!!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){} if(FID_OK&&(state.view==="mgmt"||state.view==="deals"||state.view==="approvals"||state.view==="budget")) render(); })();
+async function fidKey(prf,use){ return crypto.subtle.importKey("raw",await crypto.subtle.digest("SHA-256",prf),"AES-GCM",false,[use]); }
+async function fidPrf(credId){
+  const a=await navigator.credentials.get({publicKey:{challenge:fidRand(32),allowCredentials:[{type:"public-key",id:fidUn(credId)}],userVerification:"required",timeout:60000,extensions:{prf:{eval:{first:FID_SALT}}}}});
+  const r=a.getClientExtensionResults().prf; if(!r||!r.results||!r.results.first) throw new Error("noprf"); return r.results.first;
+}
+async function fidSetup(pw){
+  const c=await navigator.credentials.create({publicKey:{rp:{name:"colby! Tour Book"},user:{id:fidRand(16),name:"colby! management",displayName:"colby! management"},challenge:fidRand(32),
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"preferred",userVerification:"required"},timeout:60000,extensions:{prf:{eval:{first:FID_SALT}}}}});
+  const ext=c.getClientExtensionResults().prf||{}; const id=fidB64(c.rawId);
+  if(ext.enabled===false) throw new Error("noprf");
+  const prf=(ext.results&&ext.results.first)||await fidPrf(id);
+  const iv=fidRand(12), ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await fidKey(prf,"encrypt"),new TextEncoder().encode(pw));
+  localStorage.setItem(FID_KEY,JSON.stringify({id,iv:fidB64(iv),ct:fidB64(ct)}));
+}
+async function fidUnlock(){
+  const s=fidSaved(); if(!s) throw new Error("none");
+  const prf=await fidPrf(s.id);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:fidUn(s.iv)},await fidKey(prf,"decrypt"),fidUn(s.ct)));
+}
+let FID_PW=null; // the password typed this session, kept in memory only so Face ID can be turned on
+const FACE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16c1.4 1 3.6 1 5 0"/></svg>';
 function lockForm(){
-  return `<div class="page"><div class="pagehead"><h1>Management</h1><p>Deal memos, guest list approvals and the tour budget. This section has its own password.</p></div><section class="card"><form id="dealf" class="dealf" autocomplete="off"><label for="dealpw" class="eyebrow">Management password</label><input id="dealpw" type="password" autocomplete="off" required><button class="btn" type="submit">Unlock</button><div id="dealerr" class="dealerr" hidden>That password didn't work.</div></form></section></div>`;
+  return `<div class="page"><div class="pagehead"><h1>Management</h1><p>Deal memos, guest list approvals and the tour budget. This section has its own password.</p></div><section class="card"><form id="dealf" class="dealf" autocomplete="off"><label for="dealpw" class="eyebrow">Management password</label><input id="dealpw" type="password" autocomplete="off" required><button class="btn" type="submit">Unlock</button><div id="dealerr" class="dealerr" hidden>That password didn't work.</div></form>${fidSaved()?`<button class="btn sec fidbtn" id="fidgo" type="button">${FACE_SVG}Unlock with Face ID</button><div id="fiderr" class="dealerr" hidden></div>`:""}</section></div>`;
 }
 function mgmtView(){
   if(!DEALS) return lockForm();
@@ -930,7 +964,7 @@ function mgmtView(){
   if(DEALS.budget&&T.api) tiles.push(["budget","Budget","Income, costs and net by tour"]);
   return `<div class="page"><div class="pagehead"><h1>Management</h1><p>For management only. Band and crew don't see this.</p></div>
   <div class="menu mg">${tiles.map((t,i)=>`<a class="tile" href="#${t[0]}" style="--i:${i}"><span class="ic">${LOCK_SVG}</span><span class="ar">›</span><span class="tt">${t[1]}</span><span class="ts" ${t[0]==="approvals"?'id="cnt-appr"':""}>${esc(t[2])}</span></a>`).join("")}</div>
-  <div class="dealbar"><button class="btn sec" id="deallock" type="button">Lock</button></div></div>`;
+  <div class="dealbar"><button class="btn sec" id="deallock" type="button">Lock</button>${FID_OK?(fidSaved()?`<button class="btn sec" id="fidoff" type="button">Turn off Face ID</button>`:FID_PW?`<button class="btn sec fidbtn" id="fidon" type="button">${FACE_SVG}Use Face ID next time</button>`:""):""}</div><div id="fidmsg" class="note" hidden></div></div>`;
 }
 function dealsView(){
   if(!DEALS) return lockForm();
@@ -983,11 +1017,21 @@ async function mountApprovals(){
 function mountMgmt(){
   const f=document.getElementById("dealf");
   if(f){ let saved=null; try{saved=sessionStorage.getItem("cb-mgmt")}catch(e){}
-    const tryPw=async(pw,remember)=>{ try{ DEALS=await unlockDeals(pw); if(remember){try{sessionStorage.setItem("cb-mgmt",pw)}catch(e){}} render(); return true; }catch(e){ return false; } };
+    const tryPw=async(pw,remember)=>{ try{ DEALS=await unlockDeals(pw); FID_PW=pw; if(remember){try{sessionStorage.setItem("cb-mgmt",pw)}catch(e){}} render(); return true; }catch(e){ return false; } };
+    const fg=document.getElementById("fidgo");
+    if(fg) fg.onclick=async()=>{ const er=document.getElementById("fiderr"); er.hidden=true; fg.disabled=true;
+      try{ const pw=await fidUnlock(); if(!await tryPw(pw,true)){ localStorage.removeItem(FID_KEY); er.textContent="The management password changed. Unlock with the password, then turn Face ID on again."; er.hidden=false; render(); } }
+      catch(e){ er.textContent=e&&e.name==="NotAllowedError"?"Face ID was cancelled. Try again or use the password.":"Face ID didn't work on this phone. Use the password."; er.hidden=false; }
+      fg.disabled=false; };
     if(saved){ tryPw(saved,false).then(ok=>{ if(!ok){ try{sessionStorage.removeItem("cb-mgmt")}catch(e){} } }); }
     f.onsubmit=async e=>{ e.preventDefault(); const ok=await tryPw(document.getElementById("dealpw").value,true); if(!ok) document.getElementById("dealerr").hidden=false; };
     return; }
   const lk=document.getElementById("deallock"); if(lk) lk.onclick=()=>{ DEALS=null; apprRows=null; try{sessionStorage.removeItem("cb-mgmt")}catch(e){} render(); };
+  const fon=document.getElementById("fidon"), msg=document.getElementById("fidmsg");
+  if(fon) fon.onclick=async()=>{ fon.disabled=true; msg.hidden=true;
+    try{ await fidSetup(FID_PW); render(); const m=document.getElementById("fidmsg"); if(m){ m.textContent="Face ID is on for this phone. Next time, tap Unlock with Face ID."; m.hidden=false; } }
+    catch(e){ msg.textContent=e&&e.message==="noprf"?"This phone can't use Face ID for this yet (it needs iOS 18 or newer). Keep using the password.":e&&e.name==="NotAllowedError"?"Face ID setup was cancelled.":"Face ID couldn't be set up on this phone."; msg.hidden=false; fon.disabled=false; } };
+  const foff=document.getElementById("fidoff"); if(foff) foff.onclick=()=>{ try{localStorage.removeItem(FID_KEY)}catch(e){} render(); };
   if(state.view==="mgmt"||state.view==="approvals") mountApprovals();
   if(state.view==="budget") mountBudget();
 }
