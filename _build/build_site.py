@@ -2,6 +2,7 @@
 """Build the password-locked colby! tour book site for GitHub Pages.
 
 Usage: python3 -I build_site.py <abs src dir> <abs out dir> <password> [api.json|-] [deals.json]
+(budget.json next to api.json, or BUDGET_JSON=<path>, adds the budget token to the Management section)
 
 With deals.json, the management password must be in the MGMT_PW environment
 variable (never in a file). deals.json is encrypted with it and nested inside the
@@ -52,7 +53,13 @@ if deals_path:
         raise SystemExit("set MGMT_PW to build the Management section")
     if mpw.strip().lower() == pw.strip().lower():
         raise SystemExit("the management password must differ from the app password")
-    data["dealsBlob"] = encrypt(json.load(open(deals_path)), mpw)
+    deals = json.load(open(deals_path))
+    # Budget (management only): the budget token rides inside the management-encrypted blob.
+    bpath = os.environ.get("BUDGET_JSON") or os.path.join(os.path.dirname(os.path.abspath(sys.argv[4])), "budget.json") if len(sys.argv) > 4 and sys.argv[4] != "-" else os.environ.get("BUDGET_JSON")
+    if bpath and os.path.exists(bpath):
+        deals["budget"] = {"token": json.load(open(bpath))["token"]}
+        print("budget token nested in the Management section")
+    data["dealsBlob"] = encrypt(deals, mpw)
 elif os.environ.get("KEEP_DEALS_FROM"):
     # No management password at hand (e.g. the daily refresh): carry the already
     # encrypted deals forward from the current site. Needs only the app password.

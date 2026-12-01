@@ -39,6 +39,63 @@ html,body{overscroll-behavior-y:contain}
 .ptr.spin svg{animation:ptrspin .8s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ptr.spin svg{animation:none}}
+
+/* Budget (management only) */
+.bstats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bstat{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.bstat .k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.bstat .v{font-family:var(--serif);font-weight:700;letter-spacing:-.02em;font-size:26px;line-height:1.15;margin-top:2px}
+.bstat.neg .v,.bnum.neg{color:var(--red)}
+.btour{margin-top:6px}
+.btour .bt-name{font-family:var(--serif);font-weight:700;letter-spacing:-.02em;font-size:30px;line-height:1.1;margin:10px 0 4px}
+.btour .bt-sub{font-size:13px;color:var(--muted);margin:0 0 12px}
+.btour .bstats{margin-bottom:8px}
+.bstats .bstat:last-child:nth-child(odd){grid-column:1/-1}
+.btlist{display:flex;flex-direction:column;gap:10px}
+.btcard{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:16px;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+.btcard .btn-name{font-family:var(--serif);font-weight:700;letter-spacing:-.02em;font-size:21px;line-height:1.15;min-width:0;overflow-wrap:anywhere}
+.btcard .btnet{font-weight:600;font-size:16px;text-align:right}
+.btcard .btgo{grid-row:1/3;grid-column:2;font-size:24px;color:var(--muted)}
+.btcard .btmeta{grid-column:1;font-size:12.5px;color:var(--muted)}
+.bshow{padding:0;overflow:hidden}
+.bshow>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:14px 16px}
+.bshow>summary::-webkit-details-marker{display:none}
+.bshow .bd{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.bshow .bv{font-family:var(--serif);font-weight:700;letter-spacing:-.02em;font-size:19px;line-height:1.15;min-width:0;overflow-wrap:anywhere}
+.bshow .bnet{text-align:right;font-weight:600;font-size:15px}
+.bshow .bc{grid-column:2/4;font-size:12.5px;color:var(--muted)}
+.bmiss{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--gum) 35%,transparent);color:var(--ink)}
+.bbody{padding:0 16px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.card .bbody h3,.bbody h3{font-family:var(--sans);display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:12px 0 0}
+.bline{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit;width:100%}
+.bline:first-of-type{border-top:0}
+.bline .bw{font-size:14px;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.bline .ba{font-size:14px;font-weight:600;text-align:right}
+.bline .bm{grid-column:1/3;font-size:12px;color:var(--muted)}
+.bline.need .ba{color:var(--red)}
+.bform{display:flex;flex-direction:column;gap:10px;background:var(--surface);border-radius:14px;padding:14px}
+.bform .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bform label{display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;min-width:0}
+.bform input,.bform select,.bform textarea{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;font-weight:400;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--raised);color:var(--ink);width:100%;min-width:0}
+.bform .chk{flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:500}
+.bform .chk input{width:auto}
+.bform .err{color:var(--red);font-size:13px}
+.bacts{display:flex;gap:8px;flex-wrap:wrap}
+.bcaa{margin:10px 0 0}
+.bhint{margin:-4px 0 0;font-size:12.5px}
+.bdocs{padding:4px 16px;margin-top:10px}
+.bdocs>.bform{padding:12px 0}
+.bdoc{display:grid;grid-template-columns:auto 1fr auto;gap:3px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.bdoc:first-child{border-top:0}
+.bdoc .bk{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface)}
+.bdoc .bk-inv{background:color-mix(in srgb,var(--gum) 35%,transparent)}
+.bdoc .bw{font-size:14.5px;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.bdoc .ba{font-size:14.5px;font-weight:600;text-align:right}
+.bdoc .bm{grid-column:2/4;font-size:12px;color:var(--muted)}
+.bdoc .bdl{grid-column:2/4;display:flex;gap:16px;font-size:13px}
+.bdoc .bdl button{font:inherit;font-size:13px;background:none;border:0;padding:0;color:var(--deep);text-decoration:underline;cursor:pointer}
+.bacts .btn{padding:10px 14px;font-size:14px}
+.btn.del{background:none;color:var(--red);border:1px solid currentColor}
 </style>
 <title>colby! Tour Book</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -447,7 +504,7 @@ document.getElementById("upd").textContent=T.updated.toUpperCase();
 let state={view:"home", sel:null, showPast:false, from:"dates", anchor:null};
 try{ const p=localStorage.getItem("cb-showpast"); if(p) state.showPast=p==="1"; }catch(e){}
 
-const VIEWS=["home","dates","travel","guests","files"].concat(T.dealsBlob?["mgmt","deals","approvals"]:[]);
+const VIEWS=["home","dates","travel","guests","files"].concat(T.dealsBlob?["mgmt","deals","approvals","budget"]:[]);
 function readHash(){
   const h=location.hash.slice(1);
   const m=h.match(/^d-(\d{4}-\d{2}-\d{2})(?:-(gl|tv))?$/);
@@ -671,7 +728,7 @@ function homeView(){
     ["guests","Guest lists",nextShow?`Next: ${nextShow.city.split(",")[0]}`:"","guests"],
     ["files","Files",`${Object.keys(T.files).length} PDF${Object.keys(T.files).length===1?"":"s"} · stage plots`,"files"]
   ];
-  if(T.dealsBlob) tiles.push(["mgmt","Management","Deals · guest approvals · locked","lock"]);
+  if(T.dealsBlob) tiles.push(["mgmt","Management","Deals · approvals · budget · locked","lock"]);
   const tabIc=k=>k==="lock"?LOCK_SVG:document.querySelector(`.tab[data-tab="${k}"] svg`).outerHTML;
   const hz=(T.horizon||[]).length?`<section class="horizon"><h3>On the horizon</h3><div class="note" style="margin-top:0">Not dated yet. These move into Tour dates once they're confirmed.</div><ul>${T.horizon.map(x=>`<li><span>${esc(x.what)}</span><span>${esc(x.when)}</span></li>`).join("")}</ul></section>`:"";
   return `<div class="home-wrap">${heroImg}${hero}<div class="menu">${tiles.map((t,i)=>`<a class="tile ${t[4]?"accent":""}" href="#${t[0]}" style="--i:${i}"><span class="ic">${tabIc(t[3])}</span><span class="ar">›</span><span class="tt">${t[1]}</span><span class="ts" ${t[0]==="travel"?'id="cnt-travel"':""}>${esc(t[2])}</span></a>`).join("")}</div>${hz}</div>`;
@@ -770,7 +827,7 @@ function daySheet(d){
   }
   h+=travelCard(d.date);
   // Venue
-  const vrows=[["Address",d.address?`${esc(d.address)}<br><a href="${maps}" target="_blank" rel="noopener">Open in Maps</a>`:null],["Travel",d.travel&&esc(d.travel)],["Parking",vn.parking&&esc(vn.parking)],["Green room",vn.greenRoom&&esc(vn.greenRoom)],["Wifi",vn.wifi&&esc(vn.wifi)],["Hospitality",vn.hospitality&&esc(vn.hospitality)],["Guest list",vn.guests&&esc(vn.guests)],["Production",vn.production&&esc(vn.production)]].filter(r=>r[1]);
+  const vrows=[["Address",d.address?`${esc(d.address)}<br><a href="${maps}" target="_blank" rel="noopener">Open in Maps</a>`:null],["Travel",d.travel&&esc(d.travel)],["Parking",vn.parking&&esc(vn.parking)],["Green room",vn.greenRoom&&esc(vn.greenRoom)],["Wifi",vn.wifi&&esc(vn.wifi)],["Hospitality",vn.hospitality&&esc(vn.hospitality)],["Guest list",vn.guests&&esc(vn.guests)],["Production",vn.production&&esc(vn.production)],["Lighting",vn.lighting&&esc(vn.lighting)],["Monitors",vn.monitors&&esc(vn.monitors)],["Backline",vn.backline&&esc(vn.backline)]].filter(r=>r[1]);
   const contacts=[...(d.contacts||[])];
   h+=`<div class="twocol"><section class="card"><h3>${d.type==="show"?"Venue":"Details"}</h3>${vrows.length?`<dl class="kv">`+vrows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")+`</dl>`:`<div class="empty">No venue details yet.</div>`}</section>`;
   h+=`<section class="card"><h3>Contacts</h3>${contacts.length?contacts.map(c=>`<div class="contact"><div class="nm">${esc(c.name)}</div><div class="rl">${esc(c.role)}</div>${(c.phone||c.email)?`<div class="ln">${c.phone?`<span>${esc(c.phone)}</span>`:""}${c.email?`<span>${esc(c.email)}</span>`:""}</div>`:""}</div>`).join(""):`<div class="empty">No venue contacts on file for this date.</div>`}</section></div>`;
@@ -864,12 +921,13 @@ async function unlockDeals(pw){
 const DEAL_ROWS=[["guarantee","Guarantee"],["deposit","Deposit"],["set","Set"],["merch","Merch"],["buyer_provides","Buyer gives"],["artist_provides","We cover"],["radius","Radius"],["contract","Contract"],["status","Status"],["notes","Notes"]];
 const MG_BACK='<a class="back" href="#mgmt">‹ Management</a>';
 function lockForm(){
-  return `<div class="page"><div class="pagehead"><h1>Management</h1><p>Deal memos and guest list approvals. This section has its own password.</p></div><section class="card"><form id="dealf" class="dealf" autocomplete="off"><label for="dealpw" class="eyebrow">Management password</label><input id="dealpw" type="password" autocomplete="off" required><button class="btn" type="submit">Unlock</button><div id="dealerr" class="dealerr" hidden>That password didn't work.</div></form></section></div>`;
+  return `<div class="page"><div class="pagehead"><h1>Management</h1><p>Deal memos, guest list approvals and the tour budget. This section has its own password.</p></div><section class="card"><form id="dealf" class="dealf" autocomplete="off"><label for="dealpw" class="eyebrow">Management password</label><input id="dealpw" type="password" autocomplete="off" required><button class="btn" type="submit">Unlock</button><div id="dealerr" class="dealerr" hidden>That password didn't work.</div></form></section></div>`;
 }
 function mgmtView(){
   if(!DEALS) return lockForm();
   const pend=apprRows?apprRows.filter(r=>(r.status||"Requested")==="Requested"&&r.date>=todayKey).length:null;
   const tiles=[["deals","Deals",`Guarantees and terms · ${Object.keys(DEALS.dates).length} dates`],["approvals","Guest approvals",pend===null?"Approve or deny guest requests":pend?`${pend} waiting for a decision`:"Nothing waiting"]];
+  if(DEALS.budget&&T.api) tiles.push(["budget","Budget","Income, costs and net by tour"]);
   return `<div class="page"><div class="pagehead"><h1>Management</h1><p>For management only. Band and crew don't see this.</p></div>
   <div class="menu mg">${tiles.map((t,i)=>`<a class="tile" href="#${t[0]}" style="--i:${i}"><span class="ic">${LOCK_SVG}</span><span class="ar">›</span><span class="tt">${t[1]}</span><span class="ts" ${t[0]==="approvals"?'id="cnt-appr"':""}>${esc(t[2])}</span></a>`).join("")}</div>
   <div class="dealbar"><button class="btn sec" id="deallock" type="button">Lock</button></div></div>`;
@@ -931,13 +989,158 @@ function mountMgmt(){
     return; }
   const lk=document.getElementById("deallock"); if(lk) lk.onclick=()=>{ DEALS=null; apprRows=null; try{sessionStorage.removeItem("cb-mgmt")}catch(e){} render(); };
   if(state.view==="mgmt"||state.view==="approvals") mountApprovals();
+  if(state.view==="budget") mountBudget();
 }
 
-const TITLES={dates:"Tour dates",travel:"Travel",guests:"Guest lists",files:"Files",mgmt:"Management",deals:"Deals",approvals:"Guest approvals",day:""};
+const TITLES={dates:"Tour dates",travel:"Travel",guests:"Guest lists",files:"Files",mgmt:"Management",deals:"Deals",approvals:"Guest approvals",budget:"Budget",day:""};
+// ---- Budget (management only): live from the colby! tour budget sheets ----
+const BUDGET_SHEET="https://docs.google.com/spreadsheets/d/1LEOa7ySax2umzWR-xB1QVY0btbPfjS6j468n1MNNWrY/edit";
+let BUD=null, budOpen=new Set(), budForm=null, budBusy=false, budTour=(()=>{try{return sessionStorage.getItem("cb-budtour")}catch(e){return null}})();
+function setBudTour(n){ budTour=n; budForm=null; try{ n?sessionStorage.setItem("cb-budtour",n):sessionStorage.removeItem("cb-budtour") }catch(e){} budRender(); window.scrollTo(0,0); }
+async function bcall(body){
+  const r=await fetch(T.api.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:T.api.token,mgmt:DEALS.budget.token},body))});
+  const j=await r.json(); if(!j.ok){ const e=new Error(j.error||"failed"); e.code=j.error; throw e; } return j;
+}
+const contName=l=>{ const m=String(l||"").match(/(\d+(?:\.\d+)?)\s*%/); return "Contingency"+(m?` (${m[1]}%)`:""); };
+const zeroish=v=>!/[1-9]/.test(String(v||""));
+const fmtAmt=v=>v===""||v==null?"":"$"+Number(v).toLocaleString("en-US",{minimumFractionDigits:Number(v)%1?2:0,maximumFractionDigits:2});
+function docsHtml(t){
+  if(!BUD.docs) return `<h2 class="mhead">Receipts &amp; invoices</h2><div class="empty">Receipts and invoices need the latest Google script update (see the setup note).</div>`;
+  const docs=BUD.docs.filter(d=>d.sheet===t.sheet).sort((a,b)=>(b.added||"").localeCompare(a.added||"")||b.row-a.row);
+  const shows=BUD.shows.filter(s=>s.sheet===t.sheet);
+  const dl=k=>pd(k).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  const form=(d,kind)=>{ d=d||{kind,date:"",what:"",party:"",amount:"",paid:false,notes:""};
+    return `<form class="bform bdocf" data-doc="${d.row||""}" data-sheet="${esc(t.sheet)}">
+      ${d.row?"":`<label>Photo, screenshot or PDF<input type="file" name="file" accept="image/*,application/pdf" required></label><p class="note bhint">That's all you need. Leave the rest blank and it gets read and filled in by the next morning, or fill it in now.</p>`}
+      <div class="row2"><label>Type<select name="kind">${(d.row?["Receipt","Invoice"]:["","Receipt","Invoice"]).map(x=>`<option value="${x}"${x===d.kind?" selected":""}>${x||"Not sure"}</option>`).join("")}</select></label>
+      <label>Show<select name="date"><option value="">Whole tour</option>${shows.map(s=>`<option value="${s.date}"${s.date===d.date?" selected":""}>${esc(dl(s.date)+" · "+s.city)}</option>`).join("")}</select></label></div>
+      <label>What it's for<input name="what" value="${esc(d.what)}"></label>
+      <div class="row2"><label>${d.kind==="Invoice"?"From / to":"Paid to"}<input name="party" value="${esc(d.party)}"></label><label>Amount ($)<input name="amount" inputmode="decimal" value="${esc(d.amount)}"></label></div>
+      <label class="chk"><input type="checkbox" name="paid"${d.paid?" checked":""}> Paid</label>
+      <label>Notes<input name="notes" value="${esc(d.notes)}"></label>
+      <div class="err" hidden></div>
+      <div class="bacts"><button class="btn" type="submit">${d.row?"Save":"Upload"}</button><button class="btn sec" type="button" data-cancel>Cancel</button>${d.row?'<button class="btn del" type="button" data-docdel>Delete</button>':""}</div></form>`; };
+  const nf=budForm&&budForm.k==="newdoc"?form(null,budForm.kind):`<div class="bacts"><button class="btn sec" type="button" data-adddoc="Receipt">Add a receipt</button><button class="btn sec" type="button" data-adddoc="Invoice">Add an invoice</button></div>`;
+  return `<h2 class="mhead">Receipts &amp; invoices</h2>${nf}
+  <div class="card bdocs">${docs.length?docs.map(d=> budForm&&budForm.k==="doc"&&budForm.row===d.row?form(d):`<div class="bdoc"><span class="bk bk-${d.kind==="Invoice"?"inv":"rec"}">${esc(d.kind||"File")}</span><span class="bw">${esc(d.what||d.party||(d.status==="pending"?"Uploaded, not read yet":"Untitled"))}</span><span class="ba">${d.amount!==""?esc(fmtAmt(d.amount)):""}</span>
+    <span class="bm">${d.status==="pending"?'<span class="bmiss">Filed by the morning</span> ':""}${esc([d.party&&d.what?d.party:"",d.date?dl(d.date):"Whole tour",d.status==="pending"?"":d.kind==="Invoice"||d.paid?(d.paid?"paid":"not paid"):""].filter(Boolean).join(" · "))}${d.notes?" · "+esc(d.notes):""}</span>
+    <span class="bdl">${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">Open ${d.fileType==="application/pdf"?"PDF":"photo"}</a>`:""}<button type="button" data-docedit="${d.row}">Edit</button></span></div>`).join(""):'<div class="empty">No receipts or invoices yet.</div>'}</div>`;
+}
+const fileB64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob);});
+async function budDocSave(f,mode){
+  if(budBusy) return; const err=f.querySelector(".err"); const v=Object.fromEntries(new FormData(f).entries());
+  const sub=f.querySelector("button[type=submit]"), label=sub.textContent;
+  budBusy=true; f.querySelectorAll("button").forEach(b=>b.disabled=true); err.hidden=true;
+  try{
+    const fields={kind:v.kind,date:v.date,what:v.what,party:v.party,amount:v.amount,paid:!!v.paid,notes:v.notes};
+    if(mode==="delete") await bcall({action:"budgetDocDelete",sheet:f.dataset.sheet,row:+f.dataset.doc});
+    else if(f.dataset.doc) await bcall({action:"budgetDocUpdate",sheet:f.dataset.sheet,row:+f.dataset.doc,fields});
+    else {
+      let file=f.querySelector("input[name=file]").files[0]; if(!file) throw new Error("add a photo or PDF");
+      const pdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name);
+      if(!pdf){ sub.textContent="Preparing…"; file=await toJpeg(file); }
+      if(file.size>18e6) throw new Error("that file is too big (18 MB max)");
+      sub.textContent="Uploading…";
+      await bcall({action:"budgetDocAdd",sheet:f.dataset.sheet,fields,data:await fileB64(file),type:pdf?"application/pdf":"image/jpeg",name:file.name||""});
+    }
+    budForm=null; await budLoad();
+  }catch(e2){ sub.textContent=label; err.textContent=e2.message&&e2.message!=="failed"?"Couldn't save: "+e2.message:"Couldn't save. Check your connection and try again."; err.hidden=false; f.querySelectorAll("button").forEach(b=>b.disabled=false); }
+  budBusy=false;
+}
+function budgetView(){
+  if(!DEALS) return lockForm();
+  return `<div class="detail">${MG_BACK}<div class="page"><div class="pagehead"><h1>Budget</h1><p>Each tour on its own, live from that tour's budget sheet. Open a tour to see its totals, fill in fees and costs, and keep its receipts and invoices.</p></div>
+  <div id="budbox"><div class="empty">Loading the budget…</div></div>
+  <p class="note"><a href="${BUDGET_SHEET}" target="_blank" rel="noopener">Open the tour budgets index</a></p></div></div>`;
+}
+const isNeg=v=>/^-|^\(/.test(String(v||"").trim());
+function budRender(){
+  const box=document.getElementById("budbox"); if(!box||!BUD) return;
+  const feed={}; (BUD.feed||[]).forEach(f=>feed[(f.sheet||"")+"|"+f.date]=f);
+  const opts=(list,cur)=>list.map(x=>`<option${x===cur?" selected":""}>${esc(x)}</option>`).join("");
+  const dlabel=k=>pd(k).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  const sheetOf=date=>((BUD.shows.find(s=>s.date===date&&(!budTour||inT(s)))||{}).sheet||"");
+  const costForm=(c,date)=>{ c=c||{date,category:"",what:"",paidTo:"",budget:"",actual:"",paid:false,notes:""};
+    return `<form class="bform" data-cost="${c.row||""}" data-sheet="${esc(c.sheet||sheetOf(date))}"><div class="row2"><label>Show<select name="date">${BUD.shows.filter(s=>!budTour||inT(s)).map(s=>`<option value="${s.date}"${s.date===c.date?" selected":""}>${esc(dlabel(s.date)+" · "+s.city)}</option>`).join("")}</select></label>
+      <label>Category<select name="category" required><option value="">Pick one</option>${opts(BUD.categories,c.category)}</select></label></div>
+      <label>What it's for<input name="what" value="${esc(c.what)}" required></label>
+      <label>Paid to<input name="paidTo" value="${esc(c.paidTo)}"></label>
+      <div class="row2"><label>Budget ($)<input name="budget" inputmode="decimal" value="${esc(c.budget)}"></label><label>Actual ($)<input name="actual" inputmode="decimal" value="${esc(c.actual)}"></label></div>
+      <label class="chk"><input type="checkbox" name="paid"${c.paid?" checked":""}> Paid</label>
+      <label>Notes<input name="notes" value="${esc(c.notes)}"></label>
+      <div class="err" hidden></div>
+      <div class="bacts"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-cancel>Cancel</button>${c.row?'<button class="btn del" type="button" data-del>Delete</button>':""}</div></form>`; };
+  const incForm=s=>`<form class="bform" data-show="${s.row}" data-sheet="${esc(s.sheet||"")}"><div class="row2"><label>Fee<input name="fee" inputmode="decimal" value="${esc(s.fee)}"></label><label>Currency<select name="currency">${opts(BUD.currencies,s.currency||"USD")}</select></label></div>
+      <div class="row2"><label>Merch (net, $)<input name="merch" inputmode="decimal" value="${esc(s.merch)}"></label><label>Other income ($)<input name="other" inputmode="decimal" value="${esc(s.other)}"></label></div>
+      <label>Notes<input name="notes" value="${esc(s.notes)}"></label><div class="err" hidden></div>
+      <div class="bacts"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-cancel>Cancel</button></div></form>`;
+  const tours=BUD.tours.map(r=>({name:r[0],dates:r[1],shows:r[2],income:r[3],costs:r[4],net:r[5],missing:r[7],sheet:r[8]||"",url:r[9]||"",incl:r[10]||"",cont:zeroish(r[12])?"":r[12],contLabel:r[13]||"",comm:zeroish(r[14])?"":r[14]}));
+  const inT=x=>(x.group||x.tour)===budTour;
+  const stat=(k,v,neg)=>`<div class="bstat${neg?" neg":""}"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`;
+  const t=budTour&&tours.find(x=>x.name===budTour);
+  if(!t){ budTour=null;
+    const mb=document.querySelector(".detail>a.back"); if(mb) mb.hidden=false; const ph=document.querySelector(".detail .pagehead"); if(ph) ph.hidden=false;
+    box.innerHTML=tours.length?`<div class="btlist">${tours.map(t=>`<button type="button" class="card btcard" data-tour="${esc(t.name)}"><span class="btn-name">${esc(t.name)}</span><span class="btmeta">${t.incl?esc(t.incl)+" · ":""}${esc(t.dates)} · ${esc(t.shows)} show${+t.shows===1?"":"s"}${+t.missing?` · <span class="bmiss">${esc(t.missing)} need a number</span>`:""}</span><span class="btgo" aria-hidden="true">›</span></button>`).join("")}</div>`:'<div class="empty">No tours in the budget sheet yet.</div>';
+    box.insertAdjacentHTML("beforeend",`<p class="note">As of ${esc(BUD.asOf||"")}. Pull down to refresh.</p>`); return; }
+  const mb=document.querySelector(".detail>a.back"); if(mb) mb.hidden=true; const ph=document.querySelector(".detail .pagehead"); if(ph) ph.hidden=true;
+  const shows=BUD.shows.filter(inT);
+  box.innerHTML=`<button type="button" class="back" data-alltours>‹ All tours</button>
+  <section class="btour"><h2 class="bt-name">${esc(t.name)}</h2><div class="bt-sub">${t.incl?esc(t.incl)+" · ":""}${esc(t.dates)} · ${esc(t.shows)} show${+t.shows===1?"":"s"}${t.url?` · <a href="${esc(t.url)}" target="_blank" rel="noopener">Open this tour's sheet</a>`:""}</div>
+  <div class="bstats">${stat("Gross",t.income)}${stat("Costs",t.costs)}${stat("Net",t.net,isNeg(t.net))}${stat("Costs missing a number",t.missing||"0")}</div>
+  ${t.cont||t.comm?`<p class="note bcaa">Costs include ${[t.comm?`${esc(t.comm)} CAA commission (10%)`:"",t.cont?`${esc(t.cont)} ${contName(t.contLabel).toLowerCase()} for the whole tour`:""].filter(Boolean).join(" and ")}.</p>`:""}
+  <p class="note bcaa">Each show's costs below include its CAA commission but not the tour contingency. Tap a show to fill in a fee, merch or a cost.</p>
+  <h2 class="mhead">Shows</h2>
+    ${shows.map(s=>{ const lines=BUD.costs.filter(c=>c.date===s.date&&(!c.sheet||c.sheet===s.sheet)), miss=+((feed[(s.sheet?s.sheet:"")+"|"+s.date]||{}).costs_missing||0), op=budOpen.has(s.date);
+      return `<details class="card bshow" data-date="${s.date}"${op?" open":""}><summary><span class="bd">${esc(dlabel(s.date))}</span><span class="bv">${esc(s.venue||s.city)}</span><span class="bnet bnum${isNeg(s.net)?" neg":""}">${esc(s.net)}</span><span class="bc">${esc(s.city)} · gross ${esc(s.income)} · costs ${esc(s.costs)}${miss?` · <span class="bmiss">${miss} need a number</span>`:""}</span></summary>
+      <div class="bbody"><h3>Income</h3>
+      ${budForm&&budForm.k==="inc"&&budForm.date===s.date?incForm(s):`<dl class="kv"><div><dt>Fee</dt><dd>${s.fee!==""?esc(s.fee+" "+(s.currency||"")):"Not set"}${s.currency&&s.currency!=="USD"&&s.feeUsd?` (${esc(s.feeUsd)})`:""}</dd></div><div><dt>Merch</dt><dd>${s.merch!==""?"$"+esc(s.merch):"Not set"}</dd></div>${s.other!==""?`<div><dt>Other</dt><dd>$${esc(s.other)}</dd></div>`:""}${s.notes?`<div><dt>Notes</dt><dd>${esc(s.notes)}</dd></div>`:""}</dl>
+      <div class="bacts"><button class="btn sec" type="button" data-editinc="${s.date}">Edit income</button></div>`}
+      <h3>Costs</h3>
+      <div>${lines.length?lines.map(c=> budForm&&budForm.k==="cost"&&budForm.row===c.row?costForm(c):`<button type="button" class="bline${c.counts?"":" need"}" data-row="${c.row}"><span class="bw">${esc(c.what||c.category)}</span><span class="ba">${c.counts?esc(c.counts):"Needs a number"}</span><span class="bm">${esc([c.category,c.paidTo,c.actual!==""?"actual":c.budget!==""?"budget":"",c.paid?"paid":""].filter(Boolean).join(" · "))}${c.notes?" · "+esc(c.notes):""}</span></button>`).join(""):'<div class="empty">No costs yet.</div>'}</div>
+      ${budForm&&budForm.k==="new"&&budForm.date===s.date?costForm(null,s.date):`<div class="bacts"><button class="btn sec" type="button" data-addcost="${s.date}">Add a cost</button></div>`}
+      </div></details>`; }).join("")}${docsHtml(t)}</section>
+  <p class="note">As of ${esc(BUD.asOf||"")}. Pull down to refresh.</p>`;
+}
+async function budLoad(){
+  const box=document.getElementById("budbox");
+  try{ const j=await bcall({action:"budgetGet"}); BUD=j; budRender(); }
+  catch(e){ if(box) box.innerHTML=`<div class="empty">${e.code==="unauthorized"||e.code==="unknown action"?"The budget isn't connected yet. The app's Google backend needs its update (see the setup note).":"The budget couldn't load right now. Check your connection and pull down to try again."}</div>`; }
+}
+function mountBudget(){
+  const box=document.getElementById("budbox"); if(!box) return;
+  if(BUD) budRender(); budLoad();
+  box.addEventListener("toggle",e=>{ const d=e.target.closest&&e.target.closest("details.bshow"); if(!d) return; if(d.open) budOpen.add(d.dataset.date); else budOpen.delete(d.dataset.date); },true);
+  box.onclick=e=>{ const t=e.target;
+    const tc=t.closest("[data-tour]"); if(tc){ setBudTour(tc.dataset.tour); return; }
+    if(t.closest("[data-alltours]")){ setBudTour(null); return; }
+    const ad=t.closest("[data-adddoc]"); if(ad){ budForm={k:"newdoc",kind:ad.dataset.adddoc}; budRender(); return; }
+    const de=t.closest("[data-docedit]"); if(de){ budForm={k:"doc",row:+de.dataset.docedit}; budRender(); return; }
+    const dd=t.closest("[data-docdel]"); if(dd){ budDocSave(dd.closest("form"),"delete"); return; }
+    const ei=t.closest("[data-editinc]"); if(ei){ budForm={k:"inc",date:ei.dataset.editinc}; budRender(); return; }
+    const ac=t.closest("[data-addcost]"); if(ac){ budForm={k:"new",date:ac.dataset.addcost}; budRender(); return; }
+    const bl=t.closest(".bline"); if(bl){ budForm={k:"cost",row:+bl.dataset.row}; budRender(); return; }
+    if(t.closest("[data-cancel]")){ budForm=null; budRender(); return; }
+    const del=t.closest("[data-del]"); if(del){ const f=del.closest("form"); budSave(f,"delete"); }
+  };
+  box.onsubmit=e=>{ e.preventDefault(); if(e.target.classList.contains("bdocf")) budDocSave(e.target); else budSave(e.target); };
+}
+async function budSave(f,mode){
+  if(budBusy) return; const err=f.querySelector(".err"); const v=Object.fromEntries(new FormData(f).entries());
+  budBusy=true; f.querySelectorAll("button").forEach(b=>b.disabled=true); err.hidden=true;
+  try{
+    if(f.dataset.show) await bcall({action:"budgetShow",sheet:f.dataset.sheet||undefined,row:+f.dataset.show,fields:{fee:v.fee,currency:v.currency,merch:v.merch,other:v.other,notes:v.notes}});
+    else if(mode==="delete") await bcall({action:"budgetCostDelete",sheet:f.dataset.sheet||undefined,row:+f.dataset.cost});
+    else await bcall({action:"budgetCost",sheet:f.dataset.sheet||undefined,row:f.dataset.cost?+f.dataset.cost:0,fields:Object.assign({date:v.date,category:v.category,what:v.what,paidTo:v.paidTo,budget:v.budget,actual:v.actual,paid:!!v.paid,notes:v.notes},f.dataset.cost?{}:{source:"App"})});
+    if(v.date) budOpen.add(v.date);
+    budForm=null; await budLoad();
+  }catch(e2){ err.textContent=e2.message&&e2.message!=="failed"?"Couldn't save: "+e2.message:"Couldn't save. Check your connection and try again."; err.hidden=false; f.querySelectorAll("button").forEach(b=>b.disabled=false); }
+  budBusy=false;
+}
+
 function render(){
   const app=document.getElementById("app");
   const v=state.view;
-  app.innerHTML= v==="day"?detail(): v==="dates"?datesView(): v==="travel"?travelView(): v==="guests"?guestsView(): v==="files"?filesView(): v==="mgmt"?mgmtView(): v==="deals"?dealsView(): v==="approvals"?approvalsView(): homeView();
+  app.innerHTML= v==="day"?detail(): v==="dates"?datesView(): v==="travel"?travelView(): v==="guests"?guestsView(): v==="files"?filesView(): v==="mgmt"?mgmtView(): v==="deals"?dealsView(): v==="approvals"?approvalsView(): v==="budget"?budgetView(): homeView();
   document.body.classList.toggle("home",v==="home");
   document.body.classList.toggle("nocloud",!window.claude);
   document.getElementById("barttl").textContent=TITLES[v]||"";
@@ -945,7 +1148,7 @@ function render(){
   document.querySelectorAll(".tab").forEach(t=>{ if(t.dataset.tab===tabFor) t.setAttribute("aria-current","page"); else t.removeAttribute("aria-current"); });
   if(v==="day") mountGuestList(); else if(glUnsub){ try{glUnsub()}catch(e){} glUnsub=null; }
   if(v==="travel") mountTravelView();
-  if(v==="mgmt"||v==="deals"||v==="approvals") mountMgmt(); else if(apprUnsub){ try{apprUnsub()}catch(e){} apprUnsub=null; }
+  if(v==="mgmt"||v==="deals"||v==="approvals"||v==="budget") mountMgmt(); else if(apprUnsub){ try{apprUnsub()}catch(e){} apprUnsub=null; }
   bindRows(app);
   const bk=document.getElementById("back"); if(bk) bk.onclick=()=>go(state.from||"dates");
   const pb=document.getElementById("past");
