@@ -420,6 +420,9 @@ body.home .bar{display:none}
 .bk .ki svg{width:20px;height:20px}
 .bk .bt{font-weight:600;font-size:15px}
 .bk .bl{font-size:13.5px;margin-top:1px}
+.bk .bdl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:13px;line-height:1.35}
+.bk .bdl dt{color:var(--muted);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding-top:2px}
+.bk .bdl dd{margin:0;overflow-wrap:anywhere}
 .bk .bm{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:2px 12px;overflow-wrap:anywhere}
 .bk .bm b{color:var(--ink);font-weight:600;user-select:all}
 .bk .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -563,9 +566,24 @@ function bkLine(b,k){
 function bookingHtml(b,k,opts={}){
   const can=CANEDIT||(ME&&b.addedBy===ME);
   const L=LBL[b.kind]||LBL.other;
-  const meta=[b.conf&&`${esc(L.conf)} <b>${esc(b.conf)}</b>`, b.address&&esc(b.address), b.who&&esc(b.who), b.notes&&esc(b.notes)].filter(Boolean);
-  if(b.kind==="hotel"&&b.address&&!opts.noMaps) meta[meta.indexOf(esc(b.address))]=`${esc(b.address)} <a href="https://maps.apple.com/?q=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">Maps</a>`;
-  return `<div class="bk k-${esc(b.kind)}"><span class="ki">${KI[b.kind]||KI.other}</span><div><div class="bt">${esc(b.title||KINDS[b.kind])}</div>${bkLine(b,k)?`<div class="bl">${esc(bkLine(b,k))}</div>`:""}${meta.length?`<div class="bm">${meta.map(m=>`<span>${m}</span>`).join("")}</div>`:""}${opts.dateLink?`<div class="bm"><a href="#d-${esc(b.date)}">${esc(dayLabel(b.date))} ›</a></div>`:""}</div>
+  const rows=[];
+  const add=(lab,val)=>{ if(val&&lab) rows.push([lab,val]); };
+  const dd=v=>v?esc(shortDate(v)):"";
+  if(b.kind==="hotel"){
+    add("Check in",[dd(b.date),esc(b.start||"")].filter(Boolean).join(" · "));
+    add("Check out",[dd(b.endDate),esc(b.end||"")].filter(Boolean).join(" · "));
+  } else if(b.kind==="car"||b.kind==="ground"){
+    add(b.kind==="car"?"Pick up":"Pick-up",[dd(b.date),esc(b.start||""),esc(b.from||"")].filter(Boolean).join(" · "));
+    add(b.kind==="car"?"Return":"Drop-off",[dd(b.endDate),esc(b.end||""),esc(b.to||"")].filter(Boolean).join(" · "));
+  } else {
+    add(b.kind==="flight"||b.kind==="train"?"Departs":"Starts",[dd(b.date),esc(b.start||""),esc(b.from||"")].filter(Boolean).join(" · "));
+    add(b.kind==="flight"||b.kind==="train"?"Arrives":"Ends",[b.endDate&&b.endDate!==b.date?dd(b.endDate):"",esc(b.end||""),esc(b.to||"")].filter(Boolean).join(" · "));
+  }
+  if(b.address) add(L.address||"Where", esc(b.address)+(b.kind==="hotel"&&!opts.noMaps?` <a href="https://maps.apple.com/?q=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">Maps</a>`:""));
+  add(L.conf||"Confirmation", b.conf?`<b>${esc(b.conf)}</b>`:"");
+  add("Who", esc(b.who||""));
+  add("Notes", b.notes?esc(b.notes).replace(/\n/g,"<br>"):"");
+  return `<div class="bk k-${esc(b.kind)}"><span class="ki">${KI[b.kind]||KI.other}</span><div><div class="bt">${esc(b.title||KINDS[b.kind])}</div>${(b.kind==="hotel"||b.kind==="car")&&k&&k>b.date&&bkLine(b,k)?`<div class="bl">${esc(bkLine(b,k))}</div>`:(b.from||b.to)&&b.kind!=="hotel"&&b.kind!=="car"?`<div class="bl">${esc([b.from,b.to].filter(Boolean).join(" → "))}</div>`:""}${rows.length?`<dl class="bdl">${rows.map(([l,v])=>`<dt>${esc(l)}</dt><dd>${v}</dd>`).join("")}</dl>`:""}${opts.dateLink?`<div class="bm"><a href="#d-${esc(b.date)}">${esc(dayLabel(b.date))} ›</a></div>`:""}</div>
     <div class="side">${b.imageUrl?`<button class="thumb" data-img="${esc(b.imageUrl)}" aria-label="View screenshot"><img src="${esc(b.imageUrl)}" alt="" loading="lazy"></button>`:""}${can?`<button class="glx" data-tvdel="${esc(b.id)}" aria-label="Remove">×</button>`:""}</div></div>`;
 }
 function travelCard(k){
@@ -675,7 +693,7 @@ Field rules:
 - address: hotel street address; for a rental car the vehicle class; for a flight the terminal or gate; for a train the car and seat.
 - conf: confirmation number or record locator.
 - who: traveler or guest names, comma separated.
-- notes: seat numbers, room type, bags, or other useful detail, one short line.
+- notes: every other useful detail on the document, so nobody has to open the screenshot: seats, cabin/fare class, bags included, terminal and gate if not in address, layovers and connections, room type and count, beds, door or lockbox codes, Wi-Fi, parking, check-in instructions, vehicle details, pickup instructions. One item per line. Never prices, card numbers or loyalty numbers.
 Leave out prices, totals, payment card numbers and loyalty or frequent-flyer numbers. Use an empty string for anything you cannot read clearly rather than guessing. If the image is not a travel booking, reply {"bookings":[]}.`;
 }
 let SAMPLE=null, ASSETS=null, imgOK=false;
