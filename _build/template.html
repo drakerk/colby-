@@ -215,6 +215,8 @@ main{max-width:1080px;margin:0 auto;padding-block:16px 40px;padding-left:max(16p
 .sched li.mine .pip{background:var(--red);border-color:var(--red)}
 .sched li.mine .lb{font-weight:600}
 .sched .end{color:var(--muted);font-size:12.5px;display:block}
+.sched .tvi{width:14px;height:14px;color:var(--red);margin-top:2px}.sched .tvi svg{width:14px;height:14px;display:block}
+.sched li.tvrow .lb a{color:inherit;text-decoration:none;font-weight:600}
 .note{font-size:12.5px;color:var(--muted);margin-top:8px}
 
 .people{display:flex;flex-direction:column;gap:8px}
@@ -576,7 +578,48 @@ function travelCardBody(k){
   const d=(byDate[k]||[])[0];
   return (bs.length?bs.map(b=>bookingHtml(b,k)).join(""):'<div class="empty">No flights, hotels or cars filed for this date yet. Add a screenshot in Travel.</div>')+(d&&d.travel?`<div class="note">From the advance: ${esc(d.travel)}</div>`:"");
 }
+// Travel bookings shown inside a day's schedule (live from the Travel tab)
+function tmin(t){ const m=String(t||"").trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?[Mm]?/); if(!m) return null; let h=+m[1]%12; if(/p/i.test(m[3])) h+=12; return h*60+(+(m[2]||0)); }
+function travelSched(k){
+  if(!tvLoaded) return [];
+  const out=[];
+  for(const b of TRAVEL){
+    const name=b.title||KINDS[b.kind]||"Travel", route=[b.from,b.to].filter(Boolean).join(" → ");
+    const who=b.who?" · "+b.who:"";
+    if(b.kind==="hotel"){
+      if(b.date===k) out.push({t:b.start||"",label:"Hotel check-in · "+name,sub:(b.address||"")+who,tv:1,kind:"hotel"});
+      if(b.endDate===k&&b.endDate!==b.date) out.push({t:b.end||"",label:"Hotel check-out · "+name,sub:b.who||"",tv:1,kind:"hotel"});
+    } else if(b.kind==="car"){
+      if(b.date===k) out.push({t:b.start||"",label:"Pick up rental car · "+name,sub:[b.from,b.conf?"Conf "+b.conf:""].filter(Boolean).join(" · ")+who,tv:1,kind:"car"});
+      if(b.endDate&&b.endDate===k&&b.endDate!==b.date) out.push({t:b.end||"",label:"Return rental car · "+name,sub:b.to||"",tv:1,kind:"car"});
+    } else if(b.date===k){
+      const pre=b.kind==="flight"?"Flight ":b.kind==="train"?"Train ":"";
+      out.push({key:b.kind==="flight"||b.kind==="train"?String(b.title||"").toLowerCase().replace(/[^a-z0-9]/g,""):"",t:b.start||"",label:pre+name+(route?" · "+route:""),sub:[b.end?(b.kind==="flight"?"Lands ":"Until ")+b.end:"",b.who||""].filter(Boolean).join(" · "),tv:1,kind:b.kind});
+    }
+  }
+  return out;
+}
+function mergedSched(d){
+  const base=scheduleFor(d).slice(), tv=travelSched(d.date).sort((a,b)=>(tmin(a.t)??9999)-(tmin(b.t)??9999));
+  const nz=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const have=base.map(s=>nz(s.label)+"|"+nz(s.sub));
+  for(const x of tv){
+    if(x.key&&x.key.length>=4&&have.some(h=>h.includes(x.key))) continue;
+    const xm=tmin(x.t); let i=base.length;
+    if(xm!=null){ const j=base.findIndex(s=>{const m=tmin(s.t); return m!=null&&m>=xm;}); if(j>=0) i=j; }
+    base.splice(i,0,x);
+  }
+  return base;
+}
+function schedHtml(d){
+  const sch=mergedSched(d);
+  if(!sch.length) return `<div class="empty">No schedule yet. It'll show here once the run of show comes in.</div>`;
+  let h=`<ul class="sched">`+sch.map(s=>`<li class="${s.mine?"mine":""}${s.tv?" tvrow":""}"><span class="tm ${s.t?"":"tba"}">${s.t?esc(s.t):"TBA"}</span>${s.tv?`<span class="tvi">${KI[s.kind]||KI.other}</span>`:`<span class="pip"></span>`}<span class="lb">${s.tv?`<a href="#d-${esc(d.date)}-tv">${esc(s.label)}</a>`:esc(s.label)}${s.end?`<span class="end">until ${esc(s.end)}</span>`:""}${s.sub?`<span class="end">${esc(s.sub)}</span>`:""}</span></li>`).join("")+`</ul>`;
+  if(sch.some(s=>!s.t&&!s.tv)) h+=`<div class="note">TBA times are still being advanced with the venue.</div>`;
+  return h;
+}
 function refreshTravelBits(){
+  const sb=document.getElementById("schedbody"); if(sb){ const k=sb.dataset.date; sb.innerHTML=schedHtml((byDate[k]||[])[0]||{date:k,schedule:[]}); }
   const tb=document.getElementById("tvbody"); if(tb) tb.innerHTML=travelCardBody(document.getElementById("tv").dataset.date);
   const tl=document.getElementById("tvlist"); if(tl) tl.innerHTML=travelListHtml();
   const tc=document.getElementById("cnt-travel"); if(tc) tc.textContent=travelCount();
@@ -786,7 +829,7 @@ function filesView(){
 }
 function travelOnlySheet(k){
   const long=pd(k).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
-  return `<div class="sheet"><section class="dhead photo type-travel" style="--ph:url(photo-wide.jpg)"><div class="eyebrow">Travel day</div><div class="ddate">${esc(long)}</div><div class="dvenue">On the move</div><div class="dcity">No show booked</div></section>${travelCard(k)}</div>`;
+  return `<div class="sheet"><section class="dhead photo type-travel" style="--ph:url(photo-wide.jpg)"><div class="eyebrow">Travel day</div><div class="ddate">${esc(long)}</div><div class="dvenue">On the move</div><div class="dcity">No show booked</div></section><section class="card"><h3>Day schedule <small>Local time</small></h3><div id="schedbody" data-date="${k}">${schedHtml({date:k,schedule:[]})}</div></section>${travelCard(k)}</div>`;
 }
 const BACKS={dates:"‹ Tour dates",travel:"‹ Travel",guests:"‹ Guest lists",files:"‹ Files",home:"‹ Home"};
 function detail(){
@@ -813,11 +856,7 @@ function daySheet(d){
     <div class="chips"><span class="chip status-${esc(d.status)}">${esc(d.status)}</span>${d.format?`<span class="chip">${esc(d.format)}</span>`:""}</div>
   </section>`;
   // Schedule
-  h+=`<section class="card"><h3>Day schedule <small>Local time</small></h3>`;
-  if(sch.length){
-    h+=`<ul class="sched">`+sch.map(s=>`<li class="${s.mine?"mine":""}"><span class="tm ${s.t?"":"tba"}">${s.t?esc(s.t):"TBA"}</span><span class="pip"></span><span class="lb">${esc(s.label)}${s.end?`<span class="end">until ${esc(s.end)}</span>`:""}${s.sub?`<span class="end">${esc(s.sub)}</span>`:""}</span></li>`).join("")+`</ul>`;
-    if(sch.some(s=>!s.t)) h+=`<div class="note">TBA times are still being advanced with the venue.</div>`;
-  } else h+=`<div class="empty">No schedule yet. It'll show here once the run of show comes in.</div>`;
+  h+=`<section class="card"><h3>Day schedule <small>Local time</small></h3><div id="schedbody" data-date="${d.date}">${schedHtml(d)}</div>`;
   h+=`</section>`;
   let who=`<section class="card"><h3>Who's on <small>${people.length} confirmed</small></h3><div class="people">`+
     people.map(p=>`<div class="person"><div class="av ${p.id==="colby"?"artist":""}">${esc(initials(p.name))}</div><div><div class="nm">${esc(p.name)}</div><div class="rl">${esc(p.role)}</div></div>${p.phone?`<span class="ph">${esc(p.phone)}</span>`:""}</div>`).join("")+
