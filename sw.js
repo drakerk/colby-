@@ -1,4 +1,4 @@
-const V="cb-629604ba2b";
+const V="cb-4f6cc8a602";
 self.addEventListener("install",e=>{self.skipWaiting();});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener("fetch",e=>{const r=e.request; if(r.method!=="GET") return;
