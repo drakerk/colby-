@@ -22,8 +22,8 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
 from PIL import Image
 
-BG = (243, 233, 226)      # cream  --bg
-INK = (23, 26, 40)        # navy   --ink
+BG = (212, 208, 14)       # Hello Chartreuse (brand guide v1)
+INK = (35, 31, 32)        # Ink
 NAME, SHORT = "colby! Tour Book", "colby!"
 ITER = 250000
 
