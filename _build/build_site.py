@@ -22,6 +22,9 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
 from PIL import Image
 
+# OneSignal web push: the public app id of colby!'s OneSignal web app ("" = alerts off).
+# The REST key lives only in the Apps Script ONESIGNAL_KEY property, never here.
+ONESIGNAL_APP_ID = os.environ.get("ONESIGNAL_APP_ID", "")
 BG = (212, 208, 14)       # Hello Chartreuse (brand guide v1)
 INK = (35, 31, 32)        # Ink
 NAME, SHORT = "colby! Tour Book", "colby!"
@@ -71,10 +74,34 @@ elif os.environ.get("KEEP_DEALS_FROM"):
         raise SystemExit("KEEP_DEALS_FROM page has no Management section")
     data["dealsBlob"] = prev["dealsBlob"]
 blob = encrypt(data, pw)
+# Email sign-in (AUTH_MODE=email): people sign in with their email and a code; the
+# backend hands back the app password, so nobody types it. Needs api.json for the url.
+auth_cfg = None
+if os.environ.get("AUTH_MODE") == "email":
+    if not api:
+        raise SystemExit("AUTH_MODE=email needs api.json")
+    auth_cfg = {"mode": "email", "url": api["url"]}
 
 loader = """<script>
 window.TOURBLOB=%s;
+window.TOURAUTH=__AUTH__;
 (function(){
+// OneSignal web push. The app id is public; the REST key lives only in Apps Script.
+function initPush(){
+  if(!"__OS_APP__"||window.OneSignalDeferred||!("serviceWorker" in navigator)) return;
+  window.OneSignalDeferred=[];
+  const s=document.createElement("script"); s.src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"; s.defer=true; document.head.appendChild(s);
+  const base=location.pathname.replace(/[^/]*$/,"");
+  OneSignalDeferred.push(async OS=>{ try{ await OS.init({appId:"__OS_APP__",serviceWorkerPath:base.slice(1)+"sw.js",serviceWorkerParam:{scope:base},autoResubscribe:true}); }catch(e){ console.warn("push init",e); } });
+}
+const AUTH=window.TOURAUTH;
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+function getSess(){ try{ return JSON.parse(ls.get("cb-session")||"null"); }catch(e){ return null; } }
+async function authApi(body){ const r=await fetch(AUTH.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}); return r.json(); }
+window.signOutHere=async function(){ const s=getSess();
+  try{ if(s&&AUTH) await authApi({action:"authSignOut",session:s.session}); }catch(e){}
+  ls.del("cb-pw"); ls.del("cb-session"); ls.del("cb-push-all"); try{sessionStorage.clear()}catch(e){}
+  if(window.OneSignalDeferred){ window.OneSignalDeferred.push(async OS=>{ try{ await OS.logout(); }catch(e){} location.reload(); }); setTimeout(()=>location.reload(),1500); } else location.reload(); };
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function unlock(pw){
   const B=window.TOURBLOB, enc=new TextEncoder();
@@ -87,17 +114,54 @@ async function go(pw,remember){
   try{ window.TOUR=await unlock(pw); }catch(e){ const alt=pw.trim().toLowerCase(); if(alt===pw) return false; try{ window.TOUR=await unlock(alt); pw=alt; }catch(e2){ return false; } }
   if(remember){ try{localStorage.setItem("cb-pw",pw)}catch(e){} }
   if(window.TOUR.api && window.makeHostedClaude) window.claude=window.makeHostedClaude(window.TOUR.api);
+  const s=AUTH&&getSess(); if(s) window.ME=s.person;
+  initPush();
+  if(window.ME&&window.OneSignalDeferred&&ls.get("cb-push-all")==="1") window.OneSignalDeferred.push(async OS=>{ try{ await OS.login(window.ME.id); }catch(e){} });
   document.getElementById("lock").remove(); window.startApp(); return true;
 }
 document.getElementById("lockf").addEventListener("submit",async e=>{e.preventDefault();
   const btn=e.target.querySelector("button"); btn.disabled=true; btn.textContent="Opening…";
   const ok=await go(document.getElementById("pw").value,true);
   if(!ok){ btn.disabled=false; btn.textContent="Open"; document.getElementById("lockerr").hidden=false; }});
-let saved=null; try{saved=localStorage.getItem("cb-pw")}catch(e){}
-(async()=>{ if(!(saved && await go(saved,false))){ try{localStorage.removeItem("cb-pw")}catch(e){} document.getElementById("pw").focus(); } })();
+let saved=ls.get("cb-pw");
+if(!AUTH){
+  (async()=>{ if(!(saved && await go(saved,false))){ ls.del("cb-pw"); document.getElementById("pw").focus(); } })();
+} else {
+  const af=document.getElementById("authf"), s1=document.getElementById("authstep1"), s2=document.getElementById("authstep2"), er=document.getElementById("autherr");
+  document.getElementById("lockf").hidden=true; af.hidden=false;
+  let email="";
+  const ERR={bad_email:"That email doesn't look right.",too_many:"Too many tries. Wait 15 minutes and try again.",wrong_code:"That code didn't work. Check the email and try again.",expired:"That code expired. Send a new one.",not_set_up:"Sign-in isn't set up yet. Ask Drake."};
+  const showErr=m=>{ er.textContent=m; er.hidden=!m; };
+  const step=n=>{ s1.hidden=n!==1; s2.hidden=n!==2; showErr(""); (n===1?document.getElementById("aemail"):document.getElementById("acode")).focus(); };
+  async function send(){ const b=document.getElementById("abtn1"); b.disabled=true; showErr("");
+    try{ const r=await authApi({action:"authStart",email}); if(!r.ok){ showErr(ERR[r.error]||"Something went wrong. Try again."); b.disabled=false; return false; } }
+    catch(e){ showErr("Couldn't reach the server. Check your connection."); b.disabled=false; return false; }
+    b.disabled=false; document.getElementById("asent").textContent=`If ${email} is on the list, a code is on its way. It can take a minute. Check your spam folder too, and mark it Not spam.`; step(2); return true; }
+  af.addEventListener("submit",async e=>{ e.preventDefault();
+    if(!s1.hidden){ email=document.getElementById("aemail").value.trim().toLowerCase(); if(email) await send(); return; }
+    const code=document.getElementById("acode").value.replace(/\\D/g,""); if(code.length!==6){ showErr("Enter the 6-digit code."); return; }
+    const b=document.getElementById("abtn2"); b.disabled=true; showErr("");
+    try{ const r=await authApi({action:"authVerify",email,code,device:navigator.userAgent});
+      if(!r.ok){ showErr(ERR[r.error]||"Something went wrong. Try again."); b.disabled=false; return; }
+      ls.set("cb-session",JSON.stringify({session:r.session,person:r.person}));
+      if(!(await go(r.key,true))){ showErr("Signed in, but the app couldn't open. Ask Drake."); b.disabled=false; } }
+    catch(e){ showErr("Couldn't reach the server. Check your connection."); b.disabled=false; } });
+  document.getElementById("aresend").onclick=()=>send();
+  document.getElementById("aback").onclick=()=>step(1);
+  const sess=getSess();
+  (async()=>{
+    if(saved&&sess&&await go(saved,false)){
+      // still on the list? (offline: keep going; removed: sign out)
+      try{ const r=await authApi({action:"authCheck",session:sess.session}); if(r&&r.ok===false&&r.error==="revoked") window.signOutHere();
+        else if(r&&r.ok&&r.person){ ls.set("cb-session",JSON.stringify({session:sess.session,person:r.person})); window.ME=r.person; } }catch(e){}
+      return; }
+    ls.del("cb-pw"); step(1);
+  })();
+}
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 })();
 </script>""" % json.dumps(blob)
+loader = loader.replace("__AUTH__", json.dumps(auth_cfg)).replace("__OS_APP__", ONESIGNAL_APP_ID)
 html = tpl.replace("<!--LOADER-->", loader)
 assert "<!--LOADER-->" not in html and "window.TOURBLOB" in html
 
@@ -136,10 +200,10 @@ hh = hashlib.sha256(html.encode())
 for f in pub:  # PDFs/photos are served cache-first, so a changed file must bump the version
     hh.update(open(os.path.join(src, f), "rb").read())
 ver = "cb-" + hh.hexdigest()[:10]
-open(os.path.join(out, "sw.js"), "w").write("""const V="%s";
+open(os.path.join(out, "sw.js"), "w").write(("importScripts(\"https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js\");\n" if ONESIGNAL_APP_ID else "") + """const V="%s";
 self.addEventListener("install",e=>{self.skipWaiting();});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
-self.addEventListener("fetch",e=>{const r=e.request; if(r.method!=="GET") return;
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=="cb-demos").map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener("fetch",e=>{const r=e.request; if(r.method!=="GET"||r.url.indexOf("onesignal.com")>=0) return;
   const net=fetch(r).then(res=>{ if(res.ok){const c=res.clone(); caches.open(V).then(ca=>ca.put(r,c));} return res; });
   if(r.mode==="navigate"||r.url.endsWith(".html")){ e.respondWith(net.catch(()=>caches.match(r).then(m=>m||caches.match("./")))); }
   else { e.respondWith(caches.match(r).then(m=>m||net)); }

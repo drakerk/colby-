@@ -495,15 +495,63 @@ body::before{background:#D4D00E}
 .dhead.photo .chip.status-Confirmed,.dhead.photo .chip.status-Locked{background:#D4D00E;color:#231F20}
 .hero-shade{background:rgba(35,31,32,.32)}
 #lockf button{background:#D4D00E;color:#231F20;font-weight:700}
+#authf,#authstep1,#authstep2{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+#authstep1,#authstep2{margin-top:0}
+#lockf[hidden],#authf[hidden],#authstep1[hidden],#authstep2[hidden]{display:none}
+#authf input{font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(245,242,235,.35);background:rgba(245,242,235,.12);color:#F5F2EB}
+#authf button[type=submit]{font:inherit;font-weight:700;padding:12px;border-radius:12px;border:0;background:#D4D00E;color:#231F20;cursor:pointer}
+#authf button[disabled]{opacity:.6}
+.lockhint{font-size:13px;color:#EAE4D8;margin:2px 0 0;line-height:1.4}
+.lockrow{display:flex;justify-content:space-between;gap:12px;margin-top:4px}
+.lockln{font:inherit;font-size:13px;background:none;border:0;padding:4px 0;color:#EAE4D8;text-decoration:underline;cursor:pointer}
 .lockerr{color:#FDD44C}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tile.accent{background:#D4D00E;color:#231F20} :root:not([data-theme="light"]) .tile.accent .ar,:root:not([data-theme="light"]) .tile.accent .ts{color:#231F20} :root:not([data-theme="light"]) .tile.accent .ic{background:rgba(35,31,32,.12);color:#231F20} }
 :root[data-theme="dark"] .tile.accent{background:#D4D00E;color:#231F20}
 :root[data-theme="dark"] .tile.accent .ar,:root[data-theme="dark"] .tile.accent .ts{color:#231F20}
 :root[data-theme="dark"] .tile.accent .ic{background:rgba(35,31,32,.12);color:#231F20}
+
+/* People + Send an alert + signed-in card (ported from the tour app kit, Dec 12 2026) */
+.wlist{padding-top:4px;padding-bottom:4px}
+.wrow{display:grid;grid-template-columns:1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wrow:last-child{border-bottom:0}
+.wmsg{font-size:12.5px;color:var(--muted);min-height:18px;margin:6px 2px 0}
+.wrow .ww{font-size:15px;min-width:0;overflow-wrap:anywhere}
+.wrow .wm{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.dmadd{display:flex;flex-direction:column;gap:10px}
+.dmadd input[type=text],.dmadd textarea,.ppsel{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--raised);color:var(--ink);width:100%;box-sizing:border-box}
+.dmadd .btn{width:100%}
+.ppform{margin-bottom:12px}
+.pprow .ppact{display:flex;gap:16px;margin-top:4px}
+.ppdel{color:var(--red)!important}
+.linkbtn{font:inherit;font-size:14px;background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;opacity:.75}
+.alchips{display:flex;flex-wrap:wrap;gap:8px}
+.alchip{display:inline-flex;position:relative}
+.alchip input{position:absolute;opacity:0;pointer-events:none}
+.alchip span{padding:8px 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;cursor:pointer;background:var(--raised)}
+.alchip input:checked+span{background:var(--red);color:var(--onred);border-color:var(--red)}
+.alchip input:focus-visible+span{outline:2px solid var(--red);outline-offset:2px}
+.mebar .mename{font-size:17px;font-weight:700;margin-top:4px}
+.mebar .memeta{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.mebar .btn{width:100%;margin-top:6px}
+.dmbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.dmbar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.dmrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.dmrow:last-child{border-bottom:0}
+.dmplay{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dmrow.on .dmplay{background:var(--red);color:var(--onred)}
+.dmname{font-size:15px;overflow-wrap:anywhere}
+.dmmeta{font-size:12px;color:var(--muted);margin-top:2px}
+.dmrow a.dmdrive{font-size:12px;color:var(--muted)}
+.dmplayer{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;margin-top:14px}
+.dmplayer audio{width:100%;display:block}
+.dmplayer .dmnow{font-size:12px;color:var(--muted);margin:0 2px 6px;overflow-wrap:anywhere}
 </style>
 
 </head><body>
 <div id="lock" class="lock"><div class="lock-in"><div class="logo logo-lock" role="img" aria-label="colby!"></div><div class="eyebrow">Tour book · band &amp; crew</div>
+<form id="authf" autocomplete="on" hidden><div id="authstep1"><label for="aemail" class="eyebrow">Your email</label><input id="aemail" type="email" autocomplete="email" autocapitalize="off" inputmode="email"><button type="submit" id="abtn1">Email me a code</button><p class="lockhint">Use the email Drake has for you. We'll send a 6-digit code.</p></div>
+<div id="authstep2" hidden><p class="lockhint" id="asent"></p><label for="acode" class="eyebrow">Code</label><input id="acode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"><button type="submit" id="abtn2">Open</button><div class="lockrow"><button type="button" class="lockln" id="aresend">Send a new code</button><button type="button" class="lockln" id="aback">Use a different email</button></div></div>
+<div id="autherr" class="lockerr" hidden></div></form>
 <form id="lockf" autocomplete="on"><label for="pw" class="eyebrow">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="submit">Open</button><div id="lockerr" class="lockerr" hidden>That password didn't work. Try again.</div></form></div></div>
 <header class="bar"><div class="bar-in">
   <div class="brandtxt"><div class="logo" role="img" aria-label="colby!"></div><div class="eyebrow">Tour book · 2026–2027</div></div>
@@ -547,7 +595,7 @@ document.getElementById("upd").textContent=T.updated.toUpperCase();
 let state={view:"home", sel:null, showPast:false, from:"dates", anchor:null};
 try{ const p=localStorage.getItem("cb-showpast"); if(p) state.showPast=p==="1"; }catch(e){}
 
-const VIEWS=["home","dates","travel","guests","files"].concat(T.dealsBlob?["mgmt","deals","approvals","budget"]:[]);
+const VIEWS=["home","dates","travel","guests","files"].concat(T.dealsBlob?["mgmt","deals","approvals","budget","people","alert","demos"]:[]);
 function readHash(){
   const h=location.hash.slice(1);
   const m=h.match(/^d-(\d{4}-\d{2}-\d{2})(?:-(gl|tv))?$/);
@@ -830,7 +878,7 @@ function homeView(){
   if(T.dealsBlob) tiles.push(["mgmt","Management","Deals · approvals · budget · locked","lock"]);
   const tabIc=k=>k==="lock"?LOCK_SVG:document.querySelector(`.tab[data-tab="${k}"] svg`).outerHTML;
   const hz=(T.horizon||[]).length?`<section class="horizon"><h3>On the horizon</h3><div class="note" style="margin-top:0">Not dated yet. These move into Tour dates once they're confirmed.</div><ul>${T.horizon.map(x=>`<li><span>${esc(x.what)}</span><span>${esc(x.when)}</span></li>`).join("")}</ul></section>`:"";
-  return `<div class="home-wrap">${heroImg}${hero}<div class="menu">${tiles.map((t,i)=>`<a class="tile ${t[4]?"accent":""}" href="#${t[0]}" style="--i:${i}"><span class="ic">${tabIc(t[3])}</span><span class="ar">›</span><span class="tt">${t[1]}</span><span class="ts" ${t[0]==="travel"?'id="cnt-travel"':""}>${esc(t[2])}</span></a>`).join("")}</div>${hz}</div>`;
+  return `<div class="home-wrap">${heroImg}${hero}<div class="menu">${tiles.map((t,i)=>`<a class="tile ${t[4]?"accent":""}" href="#${t[0]}" style="--i:${i}"><span class="ic">${tabIc(t[3])}</span><span class="ar">›</span><span class="tt">${t[1]}</span><span class="ts" ${t[0]==="travel"?'id="cnt-travel"':""}>${esc(t[2])}</span></a>`).join("")}</div>${meBar()}${hz}</div>`;
 }
 function datesListHtml(){
   const tdates=travelDates().filter(k=>!byDate[k]);
@@ -1052,6 +1100,8 @@ function mgmtView(){
   const pend=apprRows?apprRows.filter(r=>(r.status||"Requested")==="Requested"&&r.date>=todayKey).length:null;
   const tiles=[["deals","Deals",`Guarantees and terms · ${Object.keys(DEALS.dates).length} dates`],["approvals","Guest approvals",pend===null?"Approve or deny guest requests":pend?`${pend} waiting for a decision`:"Nothing waiting"]];
   if(DEALS.budget&&T.api) tiles.push(["budget","Budget","Income, costs and net by tour"]);
+  if(DEALS.budget&&T.api) tiles.push(["people","People","Who can open the app · add or remove"],["alert","Send an alert","Push a message to a person or group"]);
+  if(DEALS.budget&&T.api) tiles.push(["demos","Demo dump","Add demos and play them · saves to colby!'s demos folder"]);
   return `<div class="page"><div class="pagehead"><h1>Management</h1><p>For management only. Band and crew don't see this.</p></div>
   <div class="menu mg">${tiles.map((t,i)=>`<a class="tile" href="#${t[0]}" style="--i:${i}"><span class="ic">${LOCK_SVG}</span><span class="ar">›</span><span class="tt">${t[1]}</span><span class="ts" ${t[0]==="approvals"?'id="cnt-appr"':""}>${esc(t[2])}</span></a>`).join("")}</div>
   <div class="dealbar"><button class="btn sec" id="deallock" type="button">Lock</button>${FID_OK?(fidSaved()?`<button class="btn sec" id="fidoff" type="button">Turn off Face ID</button>`:FID_PW?`<button class="btn sec fidbtn" id="fidon" type="button">${FACE_SVG}Use Face ID next time</button>`:""):""}</div><div id="fidmsg" class="note" hidden></div></div>`;
@@ -1066,6 +1116,189 @@ function dealsView(){
     return `<section class="card deal"><a class="dealhd" href="#d-${d.date}"><span class="dd">${esc(t.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}))}</span><span class="dv">${esc(d.venue)}</span><span class="dc">${esc(d.city)}</span></a><dl class="kv">${DEAL_ROWS.filter(([k])=>x[k]).map(([k,l])=>`<div><dt>${l}</dt><dd${k==="guarantee"?' class="gu"':""}>${esc(x[k])}</dd></div>`).join("")}</dl></section>`; }).join("")}`).join("")}</div></div>`;
 }
 // ---- Guest approvals: every show's guest requests in one place ----
+// ---- Demo dump (management only): uploads to colby!'s shared drive > ALL SONGS / DEMOS through the Google script, plays back from there ----
+let DM=null, DM_ERR="", DM_MSG="", DM_BUSY=false, DM_NOW=null, DM_FOLDER="";
+const DM_PIECE=4*1024*1024, dmUrls=new Map();
+const dmSize=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const dmDay=iso=>{ try{ return new Date(iso).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); }catch(e){ return ""; } };
+const dmTitle=n=>String(n||"").replace(/\.[a-z0-9]{2,4}$/i,"");
+const DM_SILENT=(()=>{ try{ const n=800,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"})); }catch(e){ return ""; } })();
+function dmPaint(){
+  if(state.view!=="demos") return;
+  const au=document.getElementById("dmaudio");
+  if(!(au&&DM_NOW)) return render();
+  const tmp=document.createElement("div"); tmp.innerHTML=demosView();
+  ["dmlist","dmmsg"].forEach(id=>{ const a=document.getElementById(id), b=tmp.querySelector("#"+id); if(a&&b) a.innerHTML=b.innerHTML; });
+  const p=document.getElementById("dmpick"); if(p){ p.disabled=DM_BUSY; p.textContent=DM_BUSY?"Uploading…":"Add demos"; }
+  const bar=document.getElementById("dmbar"); if(bar) bar.hidden=!DM_BUSY;
+}
+function demosView(){
+  if(!DEALS) return lockForm();
+  const list=DM===null?`<div class="empty">${DM_ERR?esc(DM_ERR):"Loading demos from ALL SONGS / DEMOS…"}</div>`:DM.length?DM.map(d=>`<div class="dmrow${DM_NOW===d.id?" on":""}" data-dm="${esc(d.id)}"><button class="dmplay" type="button" data-dmplay="${esc(d.id)}" aria-label="Play ${esc(dmTitle(d.name))}">${DM_NOW===d.id?"❚❚":"▶"}</button><div><div class="dmname">${esc(dmTitle(d.name))}</div><div class="dmmeta">${esc([dmDay(d.added),dmSize(d.size),d.note.replace(/\s*·?\s*Added in the tour app.*$/,"")].filter(Boolean).join(" · "))}</div></div><a class="dmdrive" href="${esc(d.url)}" target="_blank" rel="noopener">Drive</a></div>`).join(""):'<div class="empty">No demos yet. Add the first one above.</div>';
+  return `<div class="detail">${MG_BACK}<div class="page"><div class="pagehead"><h1>Demo dump</h1><p>Add a demo from your phone and it saves to the ALL SONGS / DEMOS folder in colby!'s shared drive. Tap play to listen.</p></div>
+  <section class="card"><form class="dmadd" id="dmform" autocomplete="off"><label class="eyebrow" for="dmfrom">Who's it from? (optional)</label><input type="text" id="dmfrom" placeholder="e.g. RJ voice memo, Jan 12"><input type="file" id="dmfile" accept="audio/*,.m4a,.mp3,.wav,.aif,.aiff,.aac,.flac,.caf" multiple hidden><button class="btn" type="button" id="dmpick"${DM_BUSY?" disabled":""}>${DM_BUSY?"Uploading…":"Add demos"}</button><div class="dmbar" id="dmbar" ${DM_BUSY?"":"hidden"}><i></i></div><div class="wmsg" id="dmmsg" aria-live="polite">${esc(DM_MSG)}</div></form></section>
+  <h2 class="mhead">Demos</h2><section class="card wlist" id="dmlist">${list}</section>
+  <div class="dmplayer card" id="dmplayer" ${DM_NOW?"":"hidden"}><div class="dmnow" id="dmnow"></div><audio id="dmaudio" controls playsinline preload="none"></audio></div>
+  ${DM_FOLDER?`<div class="dealbar"><a class="btn sec" style="text-decoration:none" href="${esc(DM_FOLDER)}" target="_blank" rel="noopener">Open the demos folder</a></div>`:""}</div></div>`;
+}
+async function dmLoad(){
+  try{ const r=await bcall({action:"demoList"}); DM=r.demos||[]; DM_FOLDER=r.folder||""; DM_ERR=""; setTimeout(dmPrefetch,300); }
+  catch(e){ DM=null; DM_ERR=(e.code==="unknown action"||e.code==="bad_action"||e.code==="unauthorized")?"The demo dump needs the latest Google script update. Ask Drake to deploy it.":"Couldn't reach the demos folder. Check your connection and try again."; }
+  dmPaint();
+}
+async function dmUpload(files){
+  const from=(document.getElementById("dmfrom")||{}).value||"";
+  DM_BUSY=true; let done=0, failed=[];
+  for(const f of files){
+    DM_MSG=`Uploading ${f.name}${files.length>1?` (${done+1} of ${files.length})`:""}…`; dmPaint(); { const b0=document.querySelector("#dmbar i"); if(b0) b0.style.width="0"; }
+    const bar=()=>document.querySelector("#dmbar i");
+    try{
+      const st=await bcall({action:"demoStart",name:f.name,type:f.type||"audio/mpeg",size:f.size,from});
+      for(let off=0; off<f.size; off+=DM_PIECE){
+        const piece=f.slice(off,Math.min(f.size,off+DM_PIECE));
+        let tries=0; for(;;){ try{ await bcall({action:"demoChunk",uid:st.uid,offset:off,total:f.size,data:await fileB64(piece)}); break; }catch(e){ if(++tries>=3) throw e; await new Promise(r=>setTimeout(r,1500*tries)); } }
+        const b=bar(); if(b) b.style.width=Math.round(100*Math.min(f.size,off+DM_PIECE)/f.size)+"%";
+      }
+      done++;
+    }catch(e){ failed.push(f.name); }
+  }
+  DM_BUSY=false;
+  DM_MSG=failed.length?`Couldn't upload ${failed.join(", ")}. Check your connection and try again.`:`Saved ${done===1?"1 demo":done+" demos"} to ALL SONGS / DEMOS.`;
+  const fr=document.getElementById("dmfrom"); if(fr&&!failed.length) fr.value="";
+  await dmLoad();
+}
+const dmJobs=new Map(), DM_GET=2*1024*1024, DM_PAR=6;
+async function dmCacheGet(d){ try{ if(!window.caches) return null; const c=await caches.open("cb-demos"); const r=await c.match("/demo-cache/"+d.id+"-"+d.size); return r?await r.blob():null; }catch(e){ return null; } }
+async function dmCachePut(d,blob){ try{ if(!window.caches) return; const c=await caches.open("cb-demos"); await c.put("/demo-cache/"+d.id+"-"+d.size,new Response(blob)); }catch(e){} }
+function dmFetch(d){
+  if(dmUrls.has(d.id)) return Promise.resolve(dmUrls.get(d.id));
+  if(dmJobs.has(d.id)) return dmJobs.get(d.id);
+  const job=(async()=>{
+    let type=d.type==="audio/x-m4a"?"audio/mp4":(d.type||"audio/mpeg");
+    let blob=await dmCacheGet(d);
+    if(!blob){
+      const size=d.size||0, n=Math.max(1,Math.ceil(size/DM_GET)), parts=new Array(n); let got=0, next=0;
+      const one=async i=>{ let tries=0; for(;;){ try{ const r=await bcall({action:"demoGet",id:d.id,offset:i*DM_GET,len:DM_GET});
+          const bin=atob(r.data||""), u=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u[k]=bin.charCodeAt(k); return u; }
+        catch(e){ if(++tries>=3) throw e; await new Promise(r=>setTimeout(r,1000*tries)); } } };
+      const worker=async()=>{ while(next<n){ const i=next++; parts[i]=await one(i); got++;
+        const el=document.getElementById("dmnow"); if(el&&DM_NOW===d.id) el.textContent=`Loading ${dmTitle(d.name)}… ${Math.round(100*got/n)}%`; } };
+      await Promise.all(Array.from({length:Math.min(DM_PAR,n)},worker));
+      blob=new Blob(parts,{type}); dmCachePut(d,blob);
+    } else blob=new Blob([blob],{type});
+    const url=URL.createObjectURL(blob); dmUrls.set(d.id,url); return url;
+  })();
+  dmJobs.set(d.id,job); job.catch(()=>{}).finally(()=>dmJobs.delete(d.id)); return job;
+}
+async function dmPrefetch(){
+  try{ if(navigator.connection&&navigator.connection.saveData) return; }catch(e){}
+  for(const d of (DM||[]).slice(0,3)){ if(state.view!=="demos") return; try{ await dmFetch(d); }catch(e){ return; } }
+}
+function mountDemos(){
+  const pick=document.getElementById("dmpick"), inp=document.getElementById("dmfile");
+  if(pick&&inp){ pick.onclick=()=>inp.click(); inp.onchange=()=>{ const fs=[...inp.files]; inp.value=""; if(fs.length) dmUpload(fs); }; }
+  const au=document.getElementById("dmaudio"), pl=document.getElementById("dmplayer"), now=document.getElementById("dmnow");
+  const cur=DM_NOW&&DM&&DM.find(x=>x.id===DM_NOW);
+  if(au&&cur&&dmUrls.has(cur.id)){ au.src=dmUrls.get(cur.id); now.textContent=dmTitle(cur.name); }
+  if(au) au.onended=()=>{ if(au.src===DM_SILENT) return; DM_NOW=null; document.querySelectorAll(".dmrow.on").forEach(r=>{ r.classList.remove("on"); r.querySelector(".dmplay").textContent="▶"; }); };
+  const box=document.getElementById("dmlist");
+  if(box) box.onclick=async e=>{ const b=e.target.closest("[data-dmplay]"); if(!b||!au) return;
+    const d=DM.find(x=>x.id===b.dataset.dmplay); if(!d) return;
+    if(DM_NOW===d.id&&!au.paused){ au.pause(); b.textContent="▶"; return; }
+    if(DM_NOW===d.id&&au.src&&dmUrls.has(d.id)){ au.play().catch(()=>{}); b.textContent="❚❚"; return; }
+    document.querySelectorAll(".dmrow.on").forEach(r=>{ r.classList.remove("on"); r.querySelector(".dmplay").textContent="▶"; });
+    DM_NOW=d.id; b.closest(".dmrow").classList.add("on"); b.textContent="❚❚"; pl.hidden=false; now.textContent=`Loading ${dmTitle(d.name)}…`;
+    if(!dmUrls.has(d.id)&&DM_SILENT){ au.src=DM_SILENT; au.play().catch(()=>{}); }   // keeps the tap's permission to play on iPhone
+    try{ const url=await dmFetch(d); if(DM_NOW!==d.id) return; au.src=url; now.textContent=dmTitle(d.name); await au.play().catch(()=>{ now.textContent=dmTitle(d.name)+" · tap play below"; }); }
+    catch(err){ if(DM_NOW===d.id){ now.textContent="Couldn't load this demo. Try again, or open it in Drive."; b.textContent="▶"; DM_NOW=null; b.closest(".dmrow").classList.remove("on"); } } };
+  if(DM===null&&!DM_ERR) dmLoad();
+}
+let ME_MSG="";
+const GROUPS=["Artist","Band","Crew","Management","Other"];
+function alertsOn(){ try{ return localStorage.getItem("cb-push-all")==="1"; }catch(e){ return false; } }
+function meBar(){
+  const me=window.ME; if(!me) return "";
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent), standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+  let al="";
+  if(window.OneSignalDeferred&&!alertsOn()) al=ios&&!standalone?`<p class="note">To get alerts, add this app to your Home Screen (Share > Add to Home Screen), open it from there, then turn them on here.</p>`:`<button class="btn" id="meon" type="button">Turn on alerts</button>`;
+  else if(alertsOn()) al=`<p class="note">Alerts are on for this phone.</p>`;
+  return `<section class="card mebar"><div class="eyebrow">Signed in</div><div class="mename">${esc(me.name||me.email)}</div><div class="memeta">${esc([me.group,me.email].filter(Boolean).join(" · "))}</div>${al}${ME_MSG?`<p class="note">${esc(ME_MSG)}</p>`:""}<div class="dealbar" style="margin:8px 0 0"><button class="linkbtn" id="meout" type="button">Sign out of this phone</button></div></section>`;
+}
+function mountMe(){
+  const on=document.getElementById("meon");
+  if(on) on.onclick=()=>{ on.disabled=true;
+    window.OneSignalDeferred.push(async OS=>{
+      try{ await OS.Notifications.requestPermission();
+        if(OS.Notifications.permission){ if(window.ME){ try{ await OS.login(window.ME.id); await OS.User.addTag("group",window.ME.group||""); }catch(e){} } try{localStorage.setItem("cb-push-all","1")}catch(e){} ME_MSG=""; }
+        else ME_MSG="Alerts are blocked on this phone. Turn them on in Settings > Notifications, then tap again."; }
+      catch(e){ ME_MSG="Alerts couldn't be turned on right now. Try again in a minute."; }
+      if(state.view==="home") render(); }); };
+  const out=document.getElementById("meout");
+  if(out) out.onclick=()=>{ out.disabled=true; if(window.signOutHere) window.signOutHere(); };
+}
+// ---- People (management): who can sign in, by email ----
+let PPL=null, PPL_ERR="", PPL_MSG="", PPL_EDIT=null, PPL_DEL=null;
+function peopleView(){
+  if(!DEALS) return lockForm();
+  const row=p=>PPL_EDIT===p.id?pplForm(p):`<div class="wrow pprow"><span class="ww">${esc(p.name)}</span><span class="wm">${esc(p.email||"No email yet: can't sign in")}${p.lastSignIn?` · last signed in ${esc(new Date(p.lastSignIn).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}`:" · hasn't signed in"}${p.phones?` · ${p.phones} ${p.phones===1?"phone":"phones"}`:""}</span><div class="ppact"><button class="linkbtn" data-pedit="${esc(p.id)}" type="button">Edit</button><button class="linkbtn ppdel" data-pdel="${esc(p.id)}" type="button">${PPL_DEL===p.id?"Tap again to remove":"Remove"}</button></div></div>`;
+  const body=PPL===null?`<div class="empty">${PPL_ERR?esc(PPL_ERR):"Loading people…"}</div>`:GROUPS.map(g=>{ const l=PPL.filter(p=>(p.group||"Other")===g).sort((a,b)=>a.name.localeCompare(b.name)); return l.length?`<h2 class="mhead">${g}</h2><section class="card wlist">${l.map(row).join("")}</section>`:""; }).join("")||'<div class="empty">No one on the list yet.</div>';
+  return `<div class="detail">${MG_BACK}<div class="page"><div class="pagehead"><h1>People</h1><p>Everyone who can open the app. They sign in with their email and a code we send them. Removing someone signs them out the next time they open it.</p></div>
+  ${PPL_EDIT==="new"?pplForm({}):`<div class="dealbar"><button class="btn" id="ppadd" type="button">Add a person</button></div>`}<div class="wmsg" id="ppmsg" aria-live="polite">${esc(PPL_MSG)}</div>${body}</div></div>`;
+}
+function pplForm(p){
+  return `<form class="card dmadd ppform" id="ppform" data-id="${esc(p.id||"")}" autocomplete="off"><label class="eyebrow" for="ppname">Name</label><input type="text" id="ppname" value="${esc(p.name||"")}" required><label class="eyebrow" for="ppemail">Email</label><input type="text" id="ppemail" inputmode="email" autocapitalize="off" value="${esc(p.email||"")}" placeholder="name@example.com"><label class="eyebrow" for="ppgroup">Group</label><select id="ppgroup" class="ppsel">${GROUPS.map(g=>`<option${(p.group||"Band")===g?" selected":""}>${g}</option>`).join("")}</select><div class="dealbar" style="margin:4px 0 0"><button class="btn" type="submit">${p.id?"Save":"Add"}</button><button class="btn sec" type="button" id="ppcancel">Cancel</button></div></form>`;
+}
+async function pplLoad(){
+  try{ const r=await bcall({action:"peopleList"}); PPL=r.people||[]; PPL_ERR=""; }
+  catch(e){ PPL=null; PPL_ERR=(e.code==="unknown action"||e.code==="bad_action"||e.code==="unauthorized")?"People needs the latest Google script update.":"Couldn't load the list. Check your connection and try again."; }
+  if(state.view==="people"||state.view==="alert") render();
+}
+function mountPeople(){
+  const add=document.getElementById("ppadd"); if(add) add.onclick=()=>{ PPL_EDIT="new"; PPL_MSG=""; render(); };
+  const cancel=document.getElementById("ppcancel"); if(cancel) cancel.onclick=()=>{ PPL_EDIT=null; render(); };
+  const f=document.getElementById("ppform");
+  if(f) f.onsubmit=async e=>{ e.preventDefault(); f.querySelectorAll("button").forEach(b=>b.disabled=true);
+    const person={id:f.dataset.id||undefined,name:document.getElementById("ppname").value,email:document.getElementById("ppemail").value,group:document.getElementById("ppgroup").value};
+    try{ await bcall({action:"peopleSave",person}); PPL_MSG=`Saved ${person.name}.`; PPL_EDIT=null; await pplLoad(); }
+    catch(err){ PPL_MSG="Couldn't save: "+(err.message&&err.message!=="failed"?err.message:"check your connection."); render(); } };
+  const page=document.querySelector(".page");
+  if(page) page.onclick=async e=>{
+    const ed=e.target.closest("[data-pedit]"); if(ed){ PPL_EDIT=ed.dataset.pedit; PPL_DEL=null; render(); return; }
+    const del=e.target.closest("[data-pdel]"); if(!del) return;
+    if(PPL_DEL!==del.dataset.pdel){ PPL_DEL=del.dataset.pdel; render(); return; }
+    const p=PPL.find(x=>x.id===PPL_DEL); PPL_DEL=null; del.disabled=true;
+    try{ await bcall({action:"peopleRemove",id:p.id}); PPL_MSG=`Removed ${p.name}. They're signed out the next time they open the app.`; await pplLoad(); }
+    catch(err){ PPL_MSG="Couldn't remove them. Try again."; render(); } };
+  if(PPL===null&&!PPL_ERR) pplLoad();
+}
+// ---- Send an alert (management): push to groups or people ----
+let AL_MSG="", AL_SEL=new Set(["Everyone"]);
+function alertView(){
+  if(!DEALS) return lockForm();
+  const chip=(k,l)=>`<label class="alchip"><input type="checkbox" data-al="${esc(k)}"${AL_SEL.has(k)?" checked":""}><span>${esc(l)}</span></label>`;
+  const ppl=PPL===null?`<div class="empty">${PPL_ERR?esc(PPL_ERR):"Loading people…"}</div>`:PPL.filter(p=>p.email).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>chip(p.id,p.name)).join("");
+  return `<div class="detail">${MG_BACK}<div class="page"><div class="pagehead"><h1>Send an alert</h1><p>A push alert to people's phones. Only phones that turned on alerts get it.</p></div>
+  <form class="card dmadd" id="alform" autocomplete="off"><label class="eyebrow" for="altitle">Title (optional)</label><input type="text" id="altitle" maxlength="80" placeholder="e.g. Schedule update"><label class="eyebrow" for="albody">Message</label><textarea id="albody" maxlength="300" rows="3" required placeholder="e.g. Soundcheck moved to 5 PM."></textarea>
+  <div class="eyebrow">Send to</div><div class="alchips">${["Everyone",...GROUPS].map(g=>chip(g,g)).join("")}</div><div class="eyebrow">Or pick people</div><div class="alchips">${ppl}</div>
+  <button class="btn" type="submit">Send alert</button><div class="wmsg" id="almsg" aria-live="polite">${esc(AL_MSG)}</div></form></div></div>`;
+}
+function mountAlert(){
+  const f=document.getElementById("alform"); if(!f) return;
+  f.onchange=e=>{ const c=e.target.closest("[data-al]"); if(!c) return; c.checked?AL_SEL.add(c.dataset.al):AL_SEL.delete(c.dataset.al);
+    if(c.dataset.al==="Everyone"&&c.checked){ AL_SEL=new Set(["Everyone"]); f.querySelectorAll("[data-al]").forEach(x=>x.checked=x.dataset.al==="Everyone"); }
+    else if(c.checked&&AL_SEL.has("Everyone")){ AL_SEL.delete("Everyone"); const ev=f.querySelector('[data-al="Everyone"]'); if(ev) ev.checked=false; } };
+  f.onsubmit=async e=>{ e.preventDefault(); const b=f.querySelector("button[type=submit]"), m=document.getElementById("almsg");
+    const sel=[...AL_SEL], groups=sel.filter(x=>x==="Everyone"||GROUPS.includes(x)), people=sel.filter(x=>!groups.includes(x));
+    if(!sel.length){ m.textContent="Pick who gets it."; return; }
+    b.disabled=true; m.textContent="Sending…";
+    try{ const r=await bcall({action:"pushSendTo",title:document.getElementById("altitle").value,body:document.getElementById("albody").value,groups,people});
+      AL_MSG=`Sent to ${r.people} ${r.people===1?"person":"people"} (anyone with alerts on).`; document.getElementById("albody").value=""; document.getElementById("altitle").value=""; m.textContent=AL_MSG; }
+    catch(err){ m.textContent="Couldn't send: "+(err.message&&err.message!=="failed"?err.message:"check your connection."); }
+    b.disabled=false; };
+  if(PPL===null&&!PPL_ERR) pplLoad();
+}
 let apprRows=null, apprUnsub=null, apprAll=false;
 function approvalsView(){
   if(!DEALS) return lockForm();
@@ -1124,9 +1357,12 @@ function mountMgmt(){
   const foff=document.getElementById("fidoff"); if(foff) foff.onclick=()=>{ try{localStorage.removeItem(FID_KEY)}catch(e){} render(); };
   if(state.view==="mgmt"||state.view==="approvals") mountApprovals();
   if(state.view==="budget") mountBudget();
+  if(state.view==="people") mountPeople();
+  if(state.view==="alert") mountAlert();
+  if(state.view==="demos") mountDemos();
 }
 
-const TITLES={dates:"Tour dates",travel:"Travel",guests:"Guest lists",files:"Files",mgmt:"Management",deals:"Deals",approvals:"Guest approvals",budget:"Budget",day:""};
+const TITLES={dates:"Tour dates",travel:"Travel",guests:"Guest lists",files:"Files",mgmt:"Management",deals:"Deals",approvals:"Guest approvals",budget:"Budget",people:"People",alert:"Send an alert",demos:"Demo dump",day:""};
 // ---- Budget (management only): live from the colby! tour budget sheets ----
 const BUDGET_SHEET="https://docs.google.com/spreadsheets/d/1LEOa7ySax2umzWR-xB1QVY0btbPfjS6j468n1MNNWrY/edit";
 let BUD=null, budOpen=new Set(), budForm=null, budBusy=false, budTour=(()=>{try{return sessionStorage.getItem("cb-budtour")}catch(e){return null}})();
@@ -1274,7 +1510,7 @@ async function budSave(f,mode){
 function render(){
   const app=document.getElementById("app");
   const v=state.view;
-  app.innerHTML= v==="day"?detail(): v==="dates"?datesView(): v==="travel"?travelView(): v==="guests"?guestsView(): v==="files"?filesView(): v==="mgmt"?mgmtView(): v==="deals"?dealsView(): v==="approvals"?approvalsView(): v==="budget"?budgetView(): homeView();
+  app.innerHTML= v==="day"?detail(): v==="dates"?datesView(): v==="travel"?travelView(): v==="guests"?guestsView(): v==="files"?filesView(): v==="mgmt"?mgmtView(): v==="deals"?dealsView(): v==="approvals"?approvalsView(): v==="budget"?budgetView(): v==="people"?peopleView(): v==="alert"?alertView(): v==="demos"?demosView(): homeView();
   document.body.classList.toggle("home",v==="home");
   document.body.classList.toggle("nocloud",!window.claude);
   document.getElementById("barttl").textContent=TITLES[v]||"";
@@ -1282,7 +1518,8 @@ function render(){
   document.querySelectorAll(".tab").forEach(t=>{ if(t.dataset.tab===tabFor) t.setAttribute("aria-current","page"); else t.removeAttribute("aria-current"); });
   if(v==="day") mountGuestList(); else if(glUnsub){ try{glUnsub()}catch(e){} glUnsub=null; }
   if(v==="travel") mountTravelView();
-  if(v==="mgmt"||v==="deals"||v==="approvals"||v==="budget") mountMgmt(); else if(apprUnsub){ try{apprUnsub()}catch(e){} apprUnsub=null; }
+  if(v==="home") mountMe();
+  if(v==="mgmt"||v==="deals"||v==="approvals"||v==="budget"||v==="people"||v==="alert"||v==="demos") mountMgmt(); else if(apprUnsub){ try{apprUnsub()}catch(e){} apprUnsub=null; }
   bindRows(app);
   const bk=document.getElementById("back"); if(bk) bk.onclick=()=>go(state.from||"dates");
   const pb=document.getElementById("past");

@@ -12,6 +12,12 @@
  * live in the "colby! – Tour Budgets" folder; the index sheet lists one row per tour.
  * After changing this file: Deploy > Manage deployments > edit (pencil) > Version: New version > Deploy.
  *
+ * People, Send an alert, Demo dump and email sign-in (Dec 12, 2026): management-token actions
+ *  people*, pushSendTo and demo*, plus authStart/authVerify/authCheck/authSignOut (no token, used by the
+ *  sign-in screen). People and Sessions tabs are created on first use and are NOT reachable with the app token.
+ *  Script properties: APP_PASSWORD (the app password, for email sign-in), ONESIGNAL_APP_ID + ONESIGNAL_KEY (alerts).
+ *  After pasting, run demoTest once (Drive access) and testSignIn once (Gmail access).
+ *
  * Optional: Project Settings > Script properties > ANTHROPIC_API_KEY reads travel
  * screenshots instantly (paid, about a cent each). Without it, screenshots are saved
  * as "pending" rows and filed by the daily refresh.
@@ -28,13 +34,35 @@ var HIDDEN_TRAVEL = { duplicate: 1, unreadable: 1 };
 var BUDGET_TOKEN = 'REPLACE_WITH_BUDGET_TOKEN';   // management-only, never the band token
 var BUDGET_ID = '1LEOa7ySax2umzWR-xB1QVY0btbPfjS6j468n1MNNWrY';     // colby! – Tour Budgets (index)
 var BUDGET_FOLDER = '14IwYAT8aDpEhUjjqf-EV4SG6J6J7XDUK';            // colby! – Tour Budgets folder
+var DEMOS_FOLDER = '1OsSwfUgX8fZPpAcp_bz2-LxpsvYutqda';             // colby! shared drive > ALL SONGS / DEMOS
+var APP_URL = 'https://drakerk.github.io/colby-/';
+function ONESIGNAL_APP_ID_() { return PropertiesService.getScriptProperties().getProperty('ONESIGNAL_APP_ID') || ''; }   // script property, set once
+function NOTIFY_TO() { return Session.getEffectiveUser().getEmail(); }   // the account that deployed this script (Drake)
 
 function doGet() { return out_({ ok: true, app: 'colby! Tour Book' }); }
 
 function doPost(e) {
   try {
     var b = JSON.parse(e.postData.contents);
+    var a = b.action || '';
+    // Email sign-in: these run before the app is unlocked, so they don't use the app token.
+    if (a === 'authStart') return out_(authStart(b.email));
+    if (a === 'authVerify') return out_(authVerify(b.email, b.code, b.device));
+    if (a === 'authCheck') return out_(authCheck(b.session));
+    if (a === 'authSignOut') { authSignOut(b.session); return out_({ ok: true }); }
     if (b.token !== TOKEN) return out_({ ok: false, error: 'not_granted' });
+    // Management only (People, Send an alert, Demo dump): gated by the management token.
+    if (a.indexOf('people') === 0 || a === 'pushSendTo' || a.indexOf('demo') === 0) {
+      if (!b.mgmt || b.mgmt !== BUDGET_TOKEN || BUDGET_TOKEN.indexOf('REPLACE') === 0) return out_({ ok: false, error: 'unauthorized' });
+      if (a === 'peopleList') return out_({ ok: true, people: peopleList() });
+      if (a === 'peopleSave') return out_({ ok: true, id: peopleSave(b.person || {}) });
+      if (a === 'peopleRemove') { peopleRemove(b.id); return out_({ ok: true }); }
+      if (a === 'pushSendTo') return out_(Object.assign({ ok: true }, pushSendTo(b.title, b.body, b.groups || [], b.people || [])));
+      if (a === 'demoList') return out_({ ok: true, demos: demoList(), folder: 'https://drive.google.com/drive/folders/' + DEMOS_FOLDER });
+      if (a === 'demoStart') return out_({ ok: true, uid: demoStart(b.name, b.type, b.size, b.from) });
+      if (a === 'demoChunk') return out_(Object.assign({ ok: true }, demoChunk(b.uid, b.offset, b.total, b.data)));
+      if (a === 'demoGet') return out_(Object.assign({ ok: true }, demoGet(b.id, b.offset, b.len)));
+    }
     if (/^budget/.test(b.action || '')) return out_(budget_(b));
     switch (b.action) {
       case 'list':   return out_({ ok: true, rows: list_(b.table, b.date) });
@@ -46,7 +74,7 @@ function doPost(e) {
     }
     return out_({ ok: false, error: 'bad_action' });
   } catch (err) {
-    return out_({ ok: false, error: 'failed', detail: String(err) });
+    return out_({ ok: false, error: String(err && err.message || err) });
   }
 }
 
@@ -382,3 +410,202 @@ function budDocDelete_(b) {
   sh.deleteRow(row);
   return { ok: true };
 }
+
+
+// ---------------------------------------------------------------- Email sign-in, People, alerts
+// (ported from the Hyphen tour app kit, Dec 12, 2026)
+function cleanVal(v) {
+  if (v === undefined || v === null) return '';
+  v = String(v).slice(0, 2000);
+  return /^[=+\-@]/.test(v) ? "'" + v : v;   // never let a value run as a formula
+}
+// Setup (once): Project Settings (gear) > Script Properties > Add property APP_PASSWORD = the app password
+// (the same one the app uses today). Signing in by email hands that password to the phone, so nobody has to type it.
+// People and Sessions are their own tabs in this sheet. They are NOT in COLS, so the app token can't read or change them.
+const PEOPLE_COLS = ["id", "name", "email", "group", "status", "addedAt", "lastSignIn", "addedBy"];
+const SESSION_COLS = ["hash", "personId", "created", "lastSeen", "device"];
+const GROUPS = ["Artist", "Band", "Crew", "Management", "Other"];
+function tab(name, cols) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(cols); sh.setFrozenRows(1); sh.getRange(1, 1, 1, cols.length).setFontWeight("bold"); }
+  return sh;
+}
+function rowsOf(sh, cols) {
+  const v = sh.getDataRange().getValues(); v.shift();
+  return v.map((r, i) => { const o = { _row: i + 2 }; cols.forEach((c, j) => o[c] = r[j] instanceof Date ? r[j].toISOString() : String(r[j] == null ? "" : r[j])); return o; });
+}
+const normEmail = e => String(e || "").trim().toLowerCase();
+function sha(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s)).map(b => ("0" + (b & 255).toString(16)).slice(-2)).join(""); }
+function personByEmail(email) { email = normEmail(email); return rowsOf(tab("People", PEOPLE_COLS), PEOPLE_COLS).find(p => p.email && normEmail(p.email) === email && p.status !== "removed"); }
+function publicPerson(p) { return { id: p.id, name: p.name, group: p.group, email: p.email }; }
+function authStart(email) {
+  email = normEmail(email);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "bad_email" };
+  const c = CacheService.getScriptCache(), rk = "authrate:" + email, n = Number(c.get(rk) || 0);
+  if (n >= 5) return { ok: false, error: "too_many" };
+  c.put(rk, String(n + 1), 900);
+  const p = personByEmail(email);
+  console.log("authStart " + email + (p ? " -> " + p.name : " -> not on the People list"));
+  if (p) {   // same answer either way, so the form doesn't reveal who's on the list
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    c.put("authcode:" + email, JSON.stringify({ h: sha(code + email), t: 0 }), 600);
+    MailApp.sendEmail({ to: email, name: "Drake Kennedy · colby! tour book", replyTo: NOTIFY_TO(), subject: "colby! tour book sign-in",
+      body: "Hi " + (String(p.name || "").split(" ")[0] || "there") + ",\n\nHere's your code for the colby! tour book app: " + code + "\n\nType it on the sign-in screen within 10 minutes.\nIf you didn't try to sign in, you can ignore this.\n\nDrake",
+      htmlBody: "<p>Hi " + (String(p.name || "").split(" ")[0] || "there") + ",</p><p>Here's your code for the colby! tour book app:</p><p style=\"font-size:26px;letter-spacing:4px;font-weight:600\">" + code + "</p><p>Type it on the sign-in screen within 10 minutes. If you didn't try to sign in, you can ignore this.</p><p>Drake</p>" });
+  }
+  return { ok: true };
+}
+// Run from the editor (function menu > testSignIn > Run) to check sign-in setup. It emails Drake a real code.
+function testSignIn() {
+  const all = rowsOf(tab("People", PEOPLE_COLS), PEOPLE_COLS), p = personByEmail(NOTIFY_TO());
+  console.log("People rows: " + all.length + " · match for " + NOTIFY_TO() + ": " + (p ? p.name : "none") +
+    " · APP_PASSWORD set: " + !!PropertiesService.getScriptProperties().getProperty("APP_PASSWORD") + " · mail quota left: " + MailApp.getRemainingDailyQuota());
+  CacheService.getScriptCache().remove("authrate:" + normEmail(NOTIFY_TO()));
+  console.log("authStart result: " + JSON.stringify(authStart(NOTIFY_TO())));
+}
+function authVerify(email, code, device) {
+  email = normEmail(email); code = String(code || "").replace(/\D/g, "");
+  const c = CacheService.getScriptCache(), k = "authcode:" + email, raw = c.get(k);
+  if (!raw) return { ok: false, error: "expired" };
+  const st = JSON.parse(raw);
+  if (st.h !== sha(code + email)) {
+    st.t++; if (st.t >= 5) c.remove(k); else c.put(k, JSON.stringify(st), 600);
+    return { ok: false, error: st.t >= 5 ? "expired" : "wrong_code" };
+  }
+  c.remove(k);
+  const p = personByEmail(email); if (!p) return { ok: false, error: "expired" };
+  const key = PropertiesService.getScriptProperties().getProperty("APP_PASSWORD");
+  if (!key) return { ok: false, error: "not_set_up" };
+  const session = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, ""), now = new Date();
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    tab("Sessions", SESSION_COLS).appendRow([sha(session), p.id, now, now, cleanVal(String(device || "").slice(0, 120))]);
+    tab("People", PEOPLE_COLS).getRange(p._row, PEOPLE_COLS.indexOf("lastSignIn") + 1).setValue(now);
+  } finally { lock.releaseLock(); }
+  return { ok: true, key: key, session: session, person: publicPerson(p) };
+}
+function authCheck(session) {
+  if (!session) return { ok: false, error: "revoked" };
+  const sh = tab("Sessions", SESSION_COLS), h = sha(session), s = rowsOf(sh, SESSION_COLS).find(x => x.hash === h);
+  if (!s) return { ok: false, error: "revoked" };
+  const p = rowsOf(tab("People", PEOPLE_COLS), PEOPLE_COLS).find(x => x.id === s.personId);
+  if (!p || p.status === "removed") return { ok: false, error: "revoked" };
+  if (Date.now() - new Date(s.lastSeen).getTime() > 86400000) sh.getRange(s._row, 4).setValue(new Date());
+  return { ok: true, person: publicPerson(p) };
+}
+function authSignOut(session) {
+  if (!session) return;
+  const sh = tab("Sessions", SESSION_COLS), h = sha(session), s = rowsOf(sh, SESSION_COLS).find(x => x.hash === h);
+  if (s) sh.deleteRow(s._row);
+}
+function peopleList() {
+  const sess = rowsOf(tab("Sessions", SESSION_COLS), SESSION_COLS), cnt = {};
+  sess.forEach(s => cnt[s.personId] = (cnt[s.personId] || 0) + 1);
+  return rowsOf(tab("People", PEOPLE_COLS), PEOPLE_COLS).filter(p => p.id && p.status !== "removed")
+    .map(p => ({ id: p.id, name: p.name, email: p.email, group: p.group, lastSignIn: p.lastSignIn, phones: cnt[p.id] || 0 }));
+}
+function peopleSave(f) {
+  const name = cleanVal(String(f.name || "").trim()), email = normEmail(f.email), group = GROUPS.indexOf(f.group) >= 0 ? f.group : "Other";
+  if (!name) throw new Error("add a name");
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("that email doesn't look right");
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const sh = tab("People", PEOPLE_COLS), all = rowsOf(sh, PEOPLE_COLS);
+    if (email && all.some(p => p.status !== "removed" && normEmail(p.email) === email && p.id !== f.id)) throw new Error("that email is already on the list");
+    if (f.id) {
+      const p = all.find(x => x.id === f.id); if (!p) throw new Error("person not found");
+      sh.getRange(p._row, 2, 1, 3).setValues([[name, email, group]]); return p.id;
+    }
+    const id = "p" + Utilities.getUuid().replace(/-/g, "").slice(0, 10);
+    sh.appendRow([id, name, email, group, "active", new Date(), "", "App"]); return id;
+  } finally { lock.releaseLock(); }
+}
+function peopleRemove(id) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const sh = tab("People", PEOPLE_COLS), p = rowsOf(sh, PEOPLE_COLS).find(x => x.id === id);
+    if (!p) throw new Error("person not found");
+    sh.getRange(p._row, PEOPLE_COLS.indexOf("status") + 1).setValue("removed");
+    const ss = tab("Sessions", SESSION_COLS), rs = rowsOf(ss, SESSION_COLS).filter(s => s.personId === id).map(s => s._row).sort((a, b) => b - a);
+    rs.forEach(r => ss.deleteRow(r));   // signs them out on their next open
+  } finally { lock.releaseLock(); }
+}
+// Push to people or groups. Each signed-in phone is linked to its person id (OneSignal external id).
+function pushSendTo(title, body, groups, ids) {
+  title = String(title || "").slice(0, 80); body = String(body || "").slice(0, 300);
+  if (!body) throw new Error("write a message");
+  const all = peopleList(), set = {};
+  all.forEach(p => { if (ids.indexOf(p.id) >= 0 || groups.indexOf("Everyone") >= 0 || groups.indexOf(p.group) >= 0) set[p.id] = 1; });
+  const to = Object.keys(set); if (!to.length) throw new Error("pick who gets it");
+  const key = PropertiesService.getScriptProperties().getProperty("ONESIGNAL_KEY");
+  if (!key) throw new Error("Add the ONESIGNAL_KEY script property first.");
+  const res = UrlFetchApp.fetch("https://api.onesignal.com/notifications?c=push", {
+    method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { Authorization: "Key " + key },
+    payload: JSON.stringify({ app_id: ONESIGNAL_APP_ID_(), target_channel: "push", include_aliases: { external_id: to },
+      headings: { en: title || "colby!" }, contents: { en: body }, web_url: APP_URL.replace(/#.*$/, "") })
+  });
+  if (res.getResponseCode() >= 300) throw new Error("OneSignal " + res.getResponseCode() + ": " + res.getContentText().slice(0, 200));
+  return { people: to.length };
+}
+
+// Run once from the editor (function menu > testPush > Run): sends a test alert to the Management group's phones.
+function testPush() { return pushSendTo('colby!', 'Test alert from the tour app. Alerts are working.', ['Management'], []); }
+
+// ---------------------------------------------------------------- Demo dump (colby! shared drive > ALL SONGS / DEMOS)
+const DEMO_EXT = /\.(mp3|m4a|wav|aif|aiff|aac|flac|ogg|mp4|mov|caf)$/i;
+const DEMO_CHUNK_MAX = 8 * 1024 * 1024;
+function demoAuth() { return { Authorization: "Bearer " + ScriptApp.getOAuthToken() }; }
+function demoList() {
+  const it = DriveApp.getFolderById(DEMOS_FOLDER).getFiles(), rows = [];
+  while (it.hasNext()) {
+    const f = it.next(), m = f.getMimeType();
+    if (!/^audio\/|^video\//.test(m) && !DEMO_EXT.test(f.getName())) continue;
+    rows.push({ id: f.getId(), name: f.getName(), type: m, size: f.getSize(), added: f.getDateCreated().toISOString(), note: f.getDescription() || "", url: f.getUrl() });
+  }
+  return rows.sort((a, b) => a.added < b.added ? 1 : -1);
+}
+function demoStart(name, type, size, from) {
+  name = String(name || "").replace(/[\\/:*?"<>|]/g, "-").trim().slice(0, 150); size = Number(size);
+  if (!name || !(size > 0)) throw new Error("pick an audio file");
+  if (size > 300 * 1024 * 1024) throw new Error("that file is over 300 MB");
+  type = String(type || "application/octet-stream");
+  const note = [from ? "From: " + String(from).slice(0, 200) : "", "Added in the tour app " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "MMM d, yyyy")].filter(String).join(" · ");
+  const r = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true", {
+    method: "post", contentType: "application/json; charset=UTF-8", muteHttpExceptions: true,
+    headers: Object.assign(demoAuth(), { "X-Upload-Content-Type": type, "X-Upload-Content-Length": String(size) }),
+    payload: JSON.stringify({ name: name, parents: [DEMOS_FOLDER], description: note })
+  });
+  const loc = r.getHeaders()["Location"] || r.getHeaders()["location"];
+  if (r.getResponseCode() !== 200 || !loc) throw new Error("Drive wouldn't start the upload (" + r.getResponseCode() + ")");
+  const uid = Utilities.getUuid();
+  CacheService.getScriptCache().put("demo:" + uid, loc, 21600);
+  return uid;
+}
+function demoChunk(uid, offset, total, b64) {
+  const loc = CacheService.getScriptCache().get("demo:" + uid);
+  if (!loc) throw new Error("upload expired, start again");
+  const bytes = Utilities.base64Decode(b64 || ""); offset = Number(offset); total = Number(total);
+  if (!bytes.length || bytes.length > DEMO_CHUNK_MAX) throw new Error("bad piece");
+  const r = UrlFetchApp.fetch(loc, { method: "put", muteHttpExceptions: true, contentType: "application/octet-stream", payload: bytes,
+    headers: { "Content-Range": "bytes " + offset + "-" + (offset + bytes.length - 1) + "/" + total } });
+  const c = r.getResponseCode();
+  if (c === 308) return { done: false };
+  if (c === 200 || c === 201) { CacheService.getScriptCache().remove("demo:" + uid); return { done: true, id: JSON.parse(r.getContentText()).id }; }
+  throw new Error("Drive refused a piece (" + c + ")");
+}
+function demoGet(id, offset, len) {
+  const f = DriveApp.getFileById(String(id)), ps = f.getParents(); let inFolder = false;
+  while (ps.hasNext()) if (ps.next().getId() === DEMOS_FOLDER) inFolder = true;
+  if (!inFolder) throw new Error("not a demo");
+  offset = Math.max(0, Number(offset) || 0); len = Math.min(DEMO_CHUNK_MAX, Number(len) || DEMO_CHUNK_MAX);
+  const size = f.getSize();
+  if (offset >= size) return { data: "", size: size };
+  const r = UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(f.getId()) + "?alt=media&supportsAllDrives=true", {
+    muteHttpExceptions: true, headers: Object.assign(demoAuth(), { Range: "bytes=" + offset + "-" + Math.min(size - 1, offset + len - 1) }) });
+  const c = r.getResponseCode();
+  if (c !== 206 && c !== 200) throw new Error("Drive wouldn't send the file (" + c + ")");
+  return { data: Utilities.base64Encode(r.getContent()), size: size, type: f.getMimeType() };
+}
+// Run once after pasting (function menu > demoTest > Run) to allow the new Drive access; it lists the DEMOS folder in the log.
+function demoTest() { const d = demoList(); console.log(d.length + " demos: " + d.map(x => x.name).join(", ")); return d.length; }
